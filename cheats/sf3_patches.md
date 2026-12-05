@@ -2633,3 +2633,57 @@ and back.
 - The same caveats as the first version.
 - A rising move still comes back to where it started: the rise is forward, the fall is backward.
 - Near a wall, the doubled forward part stops at the wall sooner.
+
+## Ibuki's Raida slides forward 5 times as far (farther with stronger punches)
+
+**Source diff:** `patches/raida-slides-5x-as-far.diff`
+**BPS:** `sf3_ggpatch/raida-slides-5x-as-far/` (simm1.0 and .3)
+**Changes:** 6 bytes. 06463310, 06463313, 06463328, 0646332B, 06463340, 06463343:
+`ibuki_movexy_table` rows 105, 107 and 109 (the speed's high byte and the slowdown's low byte of
+each).
+**Recorded:** 2026-12-05 16:58:29
+
+**Mechanism:** Raida (63214+P, Ibuki's command slot 29, `p7_cmd_29` in `data/cmd_data.c`) runs
+`Att_CHOUCHUURENGEKI` (`src/PLPATUNI.c`, routine 18). Its row in `asstbl_sa_ground` (`data/asstbl.c`)
+gives `r_no` 105 (LP), 107 (MP) and 109 (HP and EX) as the movement row:
+
+```c
+case RN3_START:
+    reset_mvxy_data(&wk->wu);
+    wk->wu.mvxy.index = wk->as->r_no;
+...
+default:
+    char_move(&wk->wu);
+    cal_mvxy_speed(&wk->wu);
+    add_mvxy_speed(&wk->wu);
+    switch (wk->wu.cg_type) {
+    case 20: setup_mvxy_data(&wk->wu, wk->wu.mvxy.index); wk->wu.mvxy.index++; ...
+    case 21: reset_mvxy_data(&wk->wu); ...
+```
+
+The animations (`ibuki_saca_032`-`034` in `data/ibuki_char.c`) have one `cg_type` 20 mark on
+their first line and a 21 mark on their fifth, so the move slides for 18 (LP), 22 (MP) or 26 (HP)
+frames using only rows 105/107/109. Rows 106/108/110 (the pull-back) are never reached. The rows
+were speed 640/704/768 (1/256 pixel a frame) with a slowdown of 40 a frame in mode 0 (no stop at
+zero): about 18, 21 and 23 pixels. In place, both the speed and the slowdown are now 5 times as
+large (3200/3520/3840 and -200). Since the distance is the sum of speed minus slowdown per frame,
+this makes it exactly 5 times as far for the same frames: about 91, 105 and 116 pixels, still
+increasing from LP to HP.
+
+**Evidence:** `ibuki_movexy_table` rows 105-110 read from `data/ibuki_move.c`; no other Ibuki row
+in `data/asstbl.c` uses 105, 107 or 109 as `r_no` or `data_ix` (107-110 appear only as animation
+numbers), and `src/PLPAT07.c` sets no fixed row in this range. Each row is 12 bytes, so row 105 is
+`ibuki_movexy_table+4EC`, as `sf3_cheat.py` printed. `sf3_cheat.py` found no moved code or data.
+`git apply --check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The grab's active frames come after about 4-7 frames of sliding, so it also reaches farther
+  (roughly 45 pixels farther for LP).
+- As before, the speed goes slightly below zero in the last frames, so she drifts back a little
+  at the end, now 5 times as much.
+- Walls and the other fighter's body still stop or push her.
+- No ROM built (ask for one).
