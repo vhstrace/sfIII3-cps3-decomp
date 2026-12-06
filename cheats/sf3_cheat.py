@@ -6,9 +6,11 @@
         must match the arcade's SHA-1. Saves the link map and the decrypted program in cheats/ref/ (not in
         git), which "build" compares against. Run it again whenever main moves.
 
-    python3 -I cheats/sf3_cheat.py build SLUG [SLUG ...] [--name NAME] [--zip OUT.zip] [--no-bps]
+    python3 -I cheats/sf3_cheat.py build SLUG [SLUG ...] [--name NAME] [--zip OUT.zip] [--no-bps] [--no-base]
         Apply patches/_cheat-section.diff and patches/<SLUG>.diff (in that order) in the build worktree,
-        build, then undo the diffs again. Checks:
+        build, then undo the diffs again. The BPS patches have only the named cheats. A full ROM set (--zip)
+        also gets the base cheats (BASE below; user's choice, 2026-12-05), so it starts the game fast: that
+        is a second build, after the BPS one. --no-base leaves them out of the ROM set too. Checks:
           - the linker reports no overlap ("ADDRESS SPACE DUPLICATE") and no other problem;
           - no section other than the game's and PCHEAT/CCHEAT exists;
           - no code, table or data outside the cheat area (06700000-06787FFF) moved: every link-map range
@@ -40,6 +42,7 @@ GAME_SECTIONS = {"CVECT", "P", "CTBL", "D", "R", "B", "CSNDBANK", "CSND", "CCDVO
 CHEAT_SECTIONS = {"PCHEAT", "CCHEAT"}
 OK_LINK_MESSAGES = {"** 121 CANNOT FIND SECTION(PCHEAT)", "** 121 CANNOT FIND SECTION(CCHEAT)"}
 EXPECTED_SHA1 = "7340968c4b2aba9496fa63be7a5c183205ff1dae"
+BASE = ["skip-logos-and-opening", "skip-high-scores"]  # added to every --zip ROM set unless --no-base
 
 
 def git(*args, check=True):
@@ -185,14 +188,9 @@ def chips(zpath, simm):
         return {f"sfiii3-simm{simm}.{i}": z.read(f"sfiii3-simm{simm}.{i}") for i in range(4)}
 
 
-def cmd_build(slugs, name, zip_out, no_bps):
-    head = check_worktree()
-    if not (REF / "HEAD").exists() or (REF / "HEAD").read_text().strip() != head:
-        sys.exit("cheats/ref/ is missing or was made from another commit: run `sf3_cheat.py reference` first")
-    if not name:
-        if len(slugs) != 1:
-            sys.exit("give --name for a build of several cheats")
-        name = slugs[0]
+def build_one(slugs, name):
+    """Build _cheat-section.diff plus the given cheats, check the map, print the changed bytes, and return
+    the built ROM set (a temporary zip in LOGS; the caller deletes it)."""
     diffs = [PATCHES / f"{s}.diff" for s in slugs]
     for d in diffs:
         if not d.exists():
@@ -233,34 +231,61 @@ def cmd_build(slugs, name, zip_out, no_bps):
         near = max((s for s in symbols if s <= addr), default=None)
         label = f"  {symbols[near][0]}+{addr - near:X}" if near is not None and addr - near < 0x10000 else ""
         print(f"  {addr:08X} {b - a + 1:5d}{label}")
+    return tmpzip
 
-    if not no_bps:
-        dest = OUT / name
-        dest.mkdir(parents=True, exist_ok=True)
-        for old in dest.glob("*.bps"):
-            old.unlink()
-        rom = WT / "rom/sfiii3nr1.zip"
-        with tempfile.TemporaryDirectory() as t:
-            t = Path(t)
-            for simm in (1, 2):
-                o, n = chips(rom, simm), chips(tmpzip, simm)
-                for chip in o:
-                    if o[chip] == n[chip]:
-                        continue
-                    (t / "o").write_bytes(o[chip]); (t / "n").write_bytes(n[chip])
-                    bps = dest / f"{chip}.bps"
-                    subprocess.run([str(FLIPS), "--create", "--bps", str(t / "o"), str(t / "n"), str(bps)],
-                                   check=True, capture_output=True)
-                    subprocess.run([str(FLIPS), "--apply", str(bps), str(t / "o"), str(t / "c")],
-                                   check=True, capture_output=True)
-                    if (t / "c").read_bytes() != n[chip]:
-                        sys.exit(f"{bps}: applying it to the original chip does not give the built chip")
-                    print(f"  {bps} ({bps.stat().st_size} bytes, checked)")
+
+def write_bps(name, tmpzip):
+    dest = OUT / name
+    dest.mkdir(parents=True, exist_ok=True)
+    for old in dest.glob("*.bps"):
+        old.unlink()
+    rom = WT / "rom/sfiii3nr1.zip"
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        for simm in (1, 2):
+            o, n = chips(rom, simm), chips(tmpzip, simm)
+            for chip in o:
+                if o[chip] == n[chip]:
+                    continue
+                (t / "o").write_bytes(o[chip]); (t / "n").write_bytes(n[chip])
+                bps = dest / f"{chip}.bps"
+                subprocess.run([str(FLIPS), "--create", "--bps", str(t / "o"), str(t / "n"), str(bps)],
+                               check=True, capture_output=True)
+                subprocess.run([str(FLIPS), "--apply", str(bps), str(t / "o"), str(t / "c")],
+                               check=True, capture_output=True)
+                if (t / "c").read_bytes() != n[chip]:
+                    sys.exit(f"{bps}: applying it to the original chip does not give the built chip")
+                print(f"  {bps} ({bps.stat().st_size} bytes, checked)")
+
+
+def cmd_build(slugs, name, zip_out, no_bps, no_base=False):
+    head = check_worktree()
+    if not (REF / "HEAD").exists() or (REF / "HEAD").read_text().strip() != head:
+        sys.exit("cheats/ref/ is missing or was made from another commit: run `sf3_cheat.py reference` first")
+    if not name:
+        if len(slugs) != 1:
+            sys.exit("give --name for a build of several cheats")
+        name = slugs[0]
+    # The BPS patches never get the base cheats; the full ROM set (--zip) does.
+    base = [] if (no_base or not zip_out) else [s for s in BASE if s not in slugs]
+    plain = None
+    if not no_bps or not base:
+        plain = build_one(slugs, name)
+        if not no_bps:
+            write_bps(name, plain)
     if zip_out:
+        if base:
+            print(f"{name}: building the ROM set with the base cheats {', '.join(base)} (--no-base leaves them out)")
+            romzip = build_one([*slugs, *base], f"{name}+base")
+        else:
+            romzip = plain
         Path(zip_out).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(tmpzip, zip_out)
+        shutil.copy(romzip, zip_out)
         print(f"  full ROM set: {zip_out} (run MAME with an empty -nvram_directory)")
-    tmpzip.unlink()
+        if romzip != plain:
+            romzip.unlink()
+    if plain:
+        plain.unlink()
 
 
 def main():
@@ -272,11 +297,12 @@ def main():
     b.add_argument("--name")
     b.add_argument("--zip")
     b.add_argument("--no-bps", action="store_true")
+    b.add_argument("--no-base", action="store_true", help=f"leave out of the --zip ROM set the base cheats ({', '.join(BASE)})")
     a = ap.parse_args()
     if a.cmd == "reference":
         cmd_reference()
     else:
-        cmd_build(a.slugs, a.name, a.zip, a.no_bps)
+        cmd_build(a.slugs, a.name, a.zip, a.no_bps, a.no_base)
 
 
 if __name__ == "__main__":

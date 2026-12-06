@@ -21,7 +21,9 @@ There is no `CLAUDE.md` in this project (user's choice, 2026-11-15). Keep all in
   the cheat's slug, or `sf3-curated` (Batocera folder `curated`) for the cheats tagged `curated`. The curated
   build uses `patches/_curated-specials.diff` in place of the four `curated` cheats that hook
   `Player_attack` (50% faster, 1.5x as far, 75% less high, ground specials in the air). Built so far: `sf3-curated`, `half-speed`,
-  `time-moves-only-with-input`, `jump-again-in-mid-air`, `fighters-face-away`, `slippery-floors`, `conveyor-belt-floor`, `every-attack-hits-anywhere`, `music-and-sound-effects-high-pitched`, `fighters-move-each-other`. They launch on Batocera (checked by the user, 2026-11-19).
+  `time-moves-only-with-input`, `jump-again-in-mid-air`, `fighters-face-away`, `slippery-floors`, `conveyor-belt-floor`, `every-attack-hits-anywhere`, `music-and-sound-effects-high-pitched`, `fighters-move-each-other`, and (2026-12-05) `specials-swap-x-and-y`,
+  `specials-swap-x-and-y-double-sideways`, `specials-travel-twice-as-far`, `specials-move-25-less-vertically`,
+  `specials-move-50-less-vertically`. The first ten launch on Batocera (checked by the user, 2026-11-19).
   They go in `mame`, not `fbneo` (2026-11-19): FBNeo finds each chip by its CRC, so it reports the four
   patched program chips as missing. MAME only warns about the wrong checksums.
   Batocera's `mame` folder runs MAME 2003-Plus by default, which has no CPS3, so `batocera.conf` has
@@ -34,6 +36,14 @@ There is no `CLAUDE.md` in this project (user's choice, 2026-11-15). Keep all in
   Batocera's own MAME `default.cfg` is right for Xbox 360 pads (Back = button 7 = Coin, Start = button 8),
   checked on Luis's box 2026-11-19; don't add input overrides to `sfiii3nr1.cfg` (a try with `SELECT`/`START`
   codes broke Coin). Luis's Batocera is reached only through the share, not SSH.
+- **Every full ROM set includes the base cheats** `skip-logos-and-opening` and `skip-high-scores`
+  (user's choice, 2026-12-05), so it boots straight to the attract demo and the attract loop has no
+  high-score screens. `sf3_cheat.py build ... --zip` adds the cheats in its `BASE` list to the
+  ROM set (a second build, after the one for the BPS), including the curated build. The **BPS patches
+  never include them**: each BPS is only its own cheat. `--no-base` leaves them out of the ROM set too.
+  A cheat whose diff changes `src/demo00.c`, `src/demo01.c`, `src/mode_init.c` or `src/RANKING.c` won't
+  apply together with the base cheats: say so and ask. When a new base cheat is added, rebuild every
+  ROM with `--no-bps --zip` (the BPS patches don't change) and copy them to Batocera.
 - **BPS patches are per chip.** People's `sfiii3nr1.zip` files differ (split, merged or non-merged sets, and
   different zip tools), but the chip files inside are always the same. So each cheat's BPS patches the
   program chip files (`sfiii3-simm1.0` to `.3`), not the zip.
@@ -147,6 +157,8 @@ python3 -I cheats/sf3_cheat.py build <slug>       # writes ~/Downloads/sf3_ggpat
 python3 -I cheats/sf3_cheat.py build <slug> --zip <scratchpad>/<slug>/sfiii3nr1.zip   # also a full set to test
 ```
 
+- With `--zip`, it builds twice: the cheat alone (its changes and the BPS), then with the base cheats (the
+  ROM set). The **Changes:** line comes from the first list.
 - It prints each changed address with the nearest symbol. Check that the bytes outside the cheat area are
   only the expected literal-pool addresses (or the in-place change).
 - It writes one BPS per changed chip (`sfiii3-simm1.0.bps` ... `.3.bps`; an SH-2 instruction spans two

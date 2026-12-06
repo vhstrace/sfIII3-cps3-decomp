@@ -2687,3 +2687,47 @@ numbers), and `src/PLPAT07.c` sets no fixed row in this range. Each row is 12 by
   at the end, now 5 times as much.
 - Walls and the other fighter's body still stop or push her.
 - No ROM built (ask for one).
+
+## Skip the high-score screens in the attract mode
+
+**Source diff:** `patches/skip-high-scores.diff`
+**BPS:** `sf3_ggpatch/skip-high-scores/` (simm1.0-.3)
+**Changes:** 76 bytes. The new `Ranking` at 06700000-06700047. 06095151 and 06096BED: `Ranking`'s
+address in the literal pools of `Loop_Demo` and `Disp_Ranking`.
+**Recorded:** 2026-12-05 17:01:32
+
+**Mechanism:** The attract loop `Loop_Demo` (`src/Game_Main.c`) shows a high-score screen after
+each demo fight (`G1_DEMO_RANKING` and `G1_DEMO_RANKING2`, `if (Ranking()) Loop_Demo_Sub();`).
+`Ranking` (`src/RANKING.c`) runs `Ranking_01` there (`D_No0` 0), whose steps are draw (1st),
+flash the entries in (2nd-4th) and `Ranking_01_5th`: wait `D_Timer`, then set up the next demo
+fight (`Setup_Demo_PL`, `Setup_Demo_Arts`, `Setup_Demo_Stage`, `Game01_Sub` after the first
+ranking), wipe the screen and return done. A hook: `Ranking` is renamed `Ranking_orig`, and the
+new `Ranking` moves the attract ranking straight to its last step on its first frame:
+
+```c
+if (G_No0 == G0_DEMO && D_No0 == 0 && D_No1 == 0) {
+    D_No1 = 4;      /* Ranking_01_5th */
+    D_No2 = 0;      /* RK5_WAIT */
+    D_Timer = 1;
+}
+return Ranking_orig();
+```
+
+So the next demo is still set up and the screen still wipes, but no scores are drawn and the
+ranking music (`BGM_Request(7)` in `Ranking_01_1st`) doesn't start. This is the same trick as the
+`Title` hook in "Skip the boot screens, the logos and the opening movie".
+
+**Evidence:** `Ranking`'s callers: `Loop_Demo` (twice) and `Disp_Ranking` (the ranking after a
+game, `G0_GAME`, with `D_No0` 1 for `Ranking_00`); the hook only acts in `G0_DEMO` with `D_No0` 0.
+`G_No0`, `D_No0`-`D_No2` and `D_Timer` are globals in `include/work.h`. `sf3_cheat.py` found no
+moved code or data. `git apply --check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- A base cheat (2026-12-05): every full ROM set includes it, the BPS patches of other cheats don't.
+- `Ranking_01_1st` is skipped, so its `tilemap_fill_all`, `Ranking_Sub` and `effect_58_init`
+  don't run. If the text layer from the demo fight is left on screen during the wipe, that is why.
+- The ranking after a game (with name entry) is not changed.

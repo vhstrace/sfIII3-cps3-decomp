@@ -1,0 +1,32 @@
+diff --git a/src/RANKING.c b/src/RANKING.c
+index 29b88d3..adac1d9 100644
+--- a/src/RANKING.c
++++ b/src/RANKING.c
+@@ -68,7 +68,7 @@ RANK_DATA Ranking_Data[20];  /* 02016E4C */
+ RANK_DATA Present_Data[2];  /* 02016FDC */
+ 
+ 
+-s32 Ranking(void) {
++s32 Ranking_orig(void) {   /* was Ranking: unchanged */
+     void (*jmp_tbl[2])() = { Ranking_01, Ranking_00 };
+     Ranking_X = 0;
+     jmp_tbl[D_No0]();
+@@ -679,3 +679,18 @@ void ranking_insert_present(s16 top, s16 PL_id) {
+         }
+     }
+ }
++
++
++#pragma section CHEAT
++/* Skip the attract mode's high-score screens: on their first frame, go straight to the last step
++   (Ranking_01_5th) with a 1-frame timer. That step still sets up the next demo fight and wipes the
++   screen. The in-game ranking (Disp_Ranking, G0_GAME, D_No0 1) is not changed. */
++s32 Ranking(void) {
++    if (G_No0 == G0_DEMO && D_No0 == 0 && D_No1 == 0) {
++        D_No1 = 4;
++        D_No2 = 0;
++        D_Timer = 1;
++    }
++    return Ranking_orig();
++}
++#pragma section
