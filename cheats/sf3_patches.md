@@ -2842,7 +2842,7 @@ from `data/cmd_data.c`, so each donor routine number is the one in the donor's c
   move spends the meter and does the heavy version (Remy, checked by the user). No soft lock.
 - A projectile on an input that was not a projectile input may not have the one-on-screen limit.
 - Gill is only played with a cheat that makes him selectable.
-- No ROM built (ask for one).
+- ROM set built (2026-12-06): `sf3_ggpatch/mixed-specials-static/sfiii3nr1.zip`, not on Batocera yet.
 
 ## Every fighter's special moves are random other fighters' special moves (a new set each game)
 
