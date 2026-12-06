@@ -2736,7 +2736,7 @@ moved code or data. `git apply --check` against main: applies.
 
 **Source diff:** `patches/mixed-specials-static.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-static/` (simm1.0-.3)
-**Changes:** 3397 bytes. 2167 in the cheat area (06700000-067010C4: the hooks, `cheat_mix_tables`,
+**Changes:** 3397 bytes. 2167 in the cheat area (06700000-06700CC4: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
 that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
 **Recorded:** 2026-12-06 02:14:01
@@ -2880,7 +2880,7 @@ from `data/cmd_data.c`, so each donor routine number is the one in the donor's c
 
 **Source diff:** `patches/mixed-specials-random.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-random/` (simm1.0-.3)
-**Changes:** 3798 bytes. 2565 in the cheat area (06700000-06700E70: the hooks, `cheat_mix_tables`,
+**Changes:** 3883 bytes. 2650 in the cheat area (06700000-06700AD8: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
 entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
 and `Sel_PL_3rd`, now the hooks.
@@ -2893,8 +2893,11 @@ Tags: `demo-ready` `play-start` `video-ready` `interesting`
 `cheat_mix_pick`:
 
 - Each ground super art and special input of each fighter (slots 20-37) has a role
-  (`cheat_mix_roles[24][18]`, -1 = the fighter's own move): 0 anti-air (16 moves), 1 projectile (12),
-  2 rush (23), 3 other (26), 4 super art (46).
+  (`cheat_mix_roles[24][18]`, -1 = the fighter's own move): 0 anti-air, 1 projectile, 2 rush, 3 other,
+  4 super art. The tables are anti-air (15 moves), projectile (12), rush (24, with Chun-Li's Spinning
+  Bird Kick), other (26) and super art (46). Each special pool also holds the 26 "other" moves, and
+  rush and other are one pool (`cheat_mix_pools`, two tables each, read by `cheat_mix_at`): anti-air
+  41, projectile 38, rush or other 50, super art 46. Changed on 2026-12-06 (see Caveats).
 - `cheat_mix_pick(wk, k)` runs an LCG (`x = x * 1103515245 + 12345`) from the side's seed for slots
   0 to k, takes `(x >> 16) % n` in that role's pool, and steps past donors already used (the fighter's
   own character first), so no donor comes twice (super arts and specials together).
@@ -2916,6 +2919,11 @@ So the moves change each new game (and after a reset), and a continue keeps them
 - Tested by the user in MAME (2026-12-06): new moves after each reset, the same moves after a
   continue, no problems seen. Not every move was drawn.
 - Tested again by the user in MAME with the super arts mixed (2026-12-06): works well.
+- The wider pools (2026-12-06, user's request: Spinning Bird Kick moved from anti-air to rush, rush and
+  other merged, "other" added to the anti-air and projectile pools) are not tested. The ROM set was
+  rebuilt with them.
+- An anti-air or projectile input can now get an "other" move (Dudley's Ducking on a Shoryuken input,
+  for example).
 - The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
   mode (listed in the fixed-set entry). Gouki's Ashura Senkuu (and slot 34) and Q's move for while his
   super art is active stay their own.
@@ -2929,7 +2937,7 @@ So the moves change each new game (and after a reset), and a continue keeps them
 
 **Source diff:** `patches/mixed-specials-chaos-random.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-chaos-random/` (simm1.0-.3)
-**Changes:** 3599 bytes. 2366 in the cheat area (06700000-06700DE4: the hooks, `cheat_mix_tables`,
+**Changes:** 3599 bytes. 2366 in the cheat area (06700000-067009E4: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
 entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
 and `Sel_PL_3rd`, now the hooks.

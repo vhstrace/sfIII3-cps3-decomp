@@ -123,7 +123,7 @@ index 2038cb4..ad80037 100644
 +}
 +#pragma section
 diff --git a/src/PLPAT.c b/src/PLPAT.c
-index ab0ffa1..67339f6 100644
+index ab0ffa1..b9460fc 100644
 --- a/src/PLPAT.c
 +++ b/src/PLPAT.c
 @@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
@@ -135,7 +135,7 @@ index ab0ffa1..67339f6 100644
      wk->wu.next_z = wk->wu.my_priority;
      wk->running_f = 0;
      wk->py->flag = 0;
-@@ -809,3 +809,308 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+@@ -809,3 +809,320 @@ void hoken_muriyari_chakuchi(PLW* wk) {
          wk->wu.xyz[1].disp.pos = 0;
      }
  }
@@ -157,10 +157,11 @@ index ab0ffa1..67339f6 100644
 +
 +/* Random loadouts: each ground super art and special input of a character has a role
 +   (cheat_mix_roles, -1 = its own move), and draws a move for that role from the pools below:
-+   anti-air, projectile, rush, other, super art. No donor twice and never the fighter's own
++   anti-air, projectile, rush, other, super art. Every special pool also holds the "other" moves,
++   and rush and other are one pool (cheat_mix_pools). No donor twice and never the fighter's own
 +   character. Command throws, air-only moves, and super arts that throw or start a lasting mode
 +   are not in the pools. */
-+const CHEAT_MIX_MOVE cheat_mix_aa[16] = {
++const CHEAT_MIX_MOVE cheat_mix_aa[15] = {
 +    {  0, 31, { 19, 19, 19, 19 } },  /* Gill: Psycho Headbutt */
 +    {  2, 28, { 17, 17, 17, 17 } },  /* Ryu: Shoryuken */
 +    { 20, 28, { 17, 17, 17, 17 } },  /* Remy: Rising Rage Flash */
@@ -173,7 +174,6 @@ index ab0ffa1..67339f6 100644
 +    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
 +    {  3, 31, { 17, 17, 17, 17 } },  /* Yun: Nishoukyaku */
 +    { 10, 29, { 23, 23, 23, 23 } },  /* Yang: Kaihou */
-+    { 16, 28, { 16, 16, 16, 16 } },  /* Chun-Li: Spinning Bird Kick */
 +    {  1, 28, { 17, 17, 17, 17 } },  /* Alex: Air Knee Smash */
 +    {  5, 29, { 17, 17, 17, 17 } },  /* Necro: Denji Blast */
 +    {  9, 28, { 17, 17, 17, 17 } },  /* Oro: Oni Yanma */
@@ -192,7 +192,8 @@ index ab0ffa1..67339f6 100644
 +    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
 +    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_rush[23] = {
++const CHEAT_MIX_MOVE cheat_mix_rush[24] = {
++    { 16, 28, { 16, 16, 16, 16 } },  /* Chun-Li: Spinning Bird Kick */
 +    {  0, 28, { 18, 18, 18, 18 } },  /* Gill: Cyber Lariat */
 +    {  2, 30, { 18, 18, 18, 18 } },  /* Ryu: Tatsumaki Senpukyaku */
 +    {  2, 31, { 23, 23, 23, 23 } },  /* Ryu: Joudan Sokutou Geri */
@@ -293,9 +294,18 @@ index ab0ffa1..67339f6 100644
 +    { 20, 21, { 20, 20, 20, 20 } },  /* Remy: SA III Blue Nocturne */
 +    { 20, 22, { 17, 17, 17, 17 } },  /* Remy: SA II Supreme Rising Rage Flash */
 +};
-+typedef struct { const CHEAT_MIX_MOVE* m; s16 n; } CHEAT_MIX_POOL;
++/* A pool is one table followed by an optional second one (n moves from m, then n2 from m2). */
++typedef struct { const CHEAT_MIX_MOVE* m; s16 n; const CHEAT_MIX_MOVE* m2; s16 n2; } CHEAT_MIX_POOL;
 +const CHEAT_MIX_POOL cheat_mix_pools[5] = {
-+    { cheat_mix_aa, 16 }, { cheat_mix_proj, 12 }, { cheat_mix_rush, 23 }, { cheat_mix_odd, 26 }, { cheat_mix_supers, 46 } };
++    { cheat_mix_aa, 15, cheat_mix_odd, 26 },    /* anti-air: 41 */
++    { cheat_mix_proj, 12, cheat_mix_odd, 26 },  /* projectile: 38 */
++    { cheat_mix_rush, 24, cheat_mix_odd, 26 },  /* rush: 50 */
++    { cheat_mix_rush, 24, cheat_mix_odd, 26 },  /* other: the same 50 */
++    { cheat_mix_supers, 46, 0, 0 } };
++
++const CHEAT_MIX_MOVE* cheat_mix_at(const CHEAT_MIX_POOL* pl, s16 n) {
++    return n < pl->n ? &pl->m[n] : &pl->m2[n - pl->n];
++}
 +
 +/* Per character, per slot 20-37: the pool, or -1. */
 +const s8 cheat_mix_roles[24][18] = {
@@ -349,6 +359,7 @@ index ab0ffa1..67339f6 100644
 +    s16 t;
 +    s16 i;
 +    s16 n;
++    s16 c;
 +    if (roles[k] < 0) {
 +        return 0;
 +    }
@@ -362,16 +373,17 @@ index ab0ffa1..67339f6 100644
 +        }
 +        pl = &cheat_mix_pools[roles[i]];
 +        x = x * 1103515245 + 12345;
-+        n = (x >> 16) % pl->n;
-+        for (t = 0; t < pl->n; t++) {
-+            if (!(used & (1 << pl->m[n].donor))) {
++        c = pl->n + pl->n2;
++        n = (x >> 16) % c;
++        for (t = 0; t < c; t++) {
++            if (!(used & (1 << cheat_mix_at(pl, n)->donor))) {
 +                break;
 +            }
-+            n = (n + 1) % pl->n;
++            n = (n + 1) % c;
 +        }
-+        used |= 1 << pl->m[n].donor;
++        used |= 1 << cheat_mix_at(pl, n)->donor;
 +        if (i == k) {
-+            return &pl->m[n];
++            return cheat_mix_at(pl, n);
 +        }
 +    }
 +    return 0;
