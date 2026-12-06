@@ -2842,17 +2842,19 @@ from `data/cmd_data.c`, so each donor routine number is the one in the donor's c
   move spends the meter and does the heavy version (Remy, checked by the user). No soft lock.
 - A projectile on an input that was not a projectile input may not have the one-on-screen limit.
 - Gill is only played with a cheat that makes him selectable.
-- ROM set built (2026-12-06): `sf3_ggpatch/mixed-specials-static/sfiii3nr1.zip`, not on Batocera yet.
+- No ROM built (ask for one). One was built on 2026-12-06 and deleted the same day.
 
 ## Every fighter's special moves are random other fighters' special moves (a new set each game)
 
 **Source diff:** `patches/mixed-specials-random.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-random/` (simm1.0-.3)
-**Changes:** 3329 bytes. 2096 in the cheat area (06700000-06700893: the hooks, `cheat_mix_tables`,
+**Changes:** 3798 bytes. 2565 in the cheat area (06700000-06700E70: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
 entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
 and `Sel_PL_3rd`, now the hooks.
 **Recorded:** 2026-12-06 02:14:01
+
+Tags: `demo-ready` `play-start` `video-ready` `interesting`
 
 **Mechanism:** The same move swap as "Every fighter's special moves are other fighters' special moves
 (a fixed set)" (the `Player_attack`, `Player_move` and `set_char_move_init` hooks), with a random
@@ -2885,4 +2887,4 @@ So the moves change each new game (and after a reset), and a continue keeps them
 - A role only says what kind of move it is, not the input: any 236+P can become a Shoryuken.
 - Both sides draw separately, so a mirror match gets two different sets.
 - The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit).
-- No ROM built (ask for one).
+- ROM set built (2026-12-06): `sf3_ggpatch/mixed-specials-random/sfiii3nr1.zip`, not on Batocera yet.
