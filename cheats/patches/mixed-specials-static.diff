@@ -1,0 +1,398 @@
+diff --git a/src/CHARMOVE.c b/src/CHARMOVE.c
+index 34c1ac6..919074c 100644
+--- a/src/CHARMOVE.c
++++ b/src/CHARMOVE.c
+@@ -39,7 +39,7 @@
+ void char_move(WORK* wk);
+ 
+ 
+-void set_char_move_init(wk, koc, index)
++void set_char_move_init_orig(wk, koc, index)   /* was set_char_move_init: unchanged */
+ WORK* wk;
+ s16 koc;
+ s16 index;
+@@ -2618,3 +2618,80 @@ void get_char_data_zanzou(WORK* wk) {
+     wk->cg_ja = wk->hit_ix_table[wk->cg_hit_ix];
+     set_jugde_area(wk);
+ }
++
++
++#pragma section CHEAT
++/* Cheat (mixed specials): a fighter borrows another character's tables for one special move.
++   pt_free[1] is 1 while the tables are borrowed and pt_free[2] is the donor character. The donor's
++   move may go on in another of the donor's attack routines (Dudley's Cross Counter jumps to its
++   counter punch, routine 24, when it catches a hit), so the tables stay borrowed for as long as the
++   fighter is in the attack state (routine_no[1] 4). A counter move that catches a hit (Cross
++   Counter sets atemi_flag 1 or 2) first puts the fighter in the damage state (1); on its next update
++   get_damage_reaction_data (PLPDM.c) sees the flag and jumps to the counter attack, back in state 4.
++   So the tables also stay borrowed in the damage state while that flag is set. They come back when
++   the fighter leaves these states:
++   before any new animation starts (here) and before and after each Player_move (PLMAIN.c); and
++   when a new attack starts (cheat_mix_start, PLPAT.c), which borrows again if that one is mixed. */
++void set_char_base_data(WORK* wk);
++
++/* Point a work's character tables (animations, boxes, attacks, movement, sounds) at charset cs,
++   keeping its own colours, priority and sprite group. */
++void cheat_mix_tables(WORK* wk, s16 cs) {
++    u8 keep = wk->charset_id;
++    s16 cm = wk->my_col_mode;
++    s16 cc = wk->my_col_code;
++    s16 pr = wk->my_priority;
++    s16 fm = wk->my_family;
++    s16 ep = wk->my_ext_pri;
++    s16 pz = wk->position_z;
++    wk->charset_id = cs;
++    set_char_base_data(wk);
++    wk->charset_id = keep;
++    wk->my_col_mode = cm;
++    wk->my_col_code = cc;
++    wk->my_priority = pr;
++    wk->my_family = fm;
++    wk->my_ext_pri = ep;
++    wk->position_z = pz;
++}
++
++/* Give the fighter its own tables back now. */
++void cheat_mix_end(PLW* wk) {
++    if (wk->pt_free[1]) {
++        wk->pt_free[1] = 0;
++        cheat_mix_tables(&wk->wu, wk->wu.charset_id);
++    }
++}
++
++/* Give the tables back once the fighter has left the attack state. With restart, an animation
++   still running from the borrowed tables is started again from the fighter's own table (same kind
++   and index), unless the routine is about to start a new one. */
++void cheat_mix_restore(PLW* wk, s16 restart) {
++    if (wk->pt_free[1] == 0) {
++        return;
++    }
++    if (wk->wu.routine_no[1] == 4) {
++        return;
++    }
++    if (wk->wu.routine_no[1] == 1 && (wk->atemi_flag == 1 || wk->atemi_flag == 2)) {
++        return;
++    }
++    cheat_mix_end(wk);
++    if (restart && wk->wu.routine_no[3] != 0 &&
++        wk->wu.set_char_ad != (u32*)wk->wu.char_table[wk->wu.now_koc][wk->wu.char_index]) {
++        set_char_move_init_orig(&wk->wu, wk->wu.now_koc, wk->wu.char_index);
++    }
++}
++
++/* K&R, like the original, so the old unprototyped calls pass koc and index the same way. */
++void set_char_move_init(wk, koc, index)
++WORK* wk;
++s16 koc;
++s16 index;
++{
++    if (wk->work_id == 1) {
++        cheat_mix_restore((PLW*)wk, 0);
++    }
++    set_char_move_init_orig(wk, koc, index);
++}
++#pragma section
+diff --git a/src/PLMAIN.c b/src/PLMAIN.c
+index 2038cb4..ad80037 100644
+--- a/src/PLMAIN.c
++++ b/src/PLMAIN.c
+@@ -70,7 +70,7 @@
+ #define EX_READY        1       /* enough for an EX move (ex) */
+ #define EX_USED         2       /* an EX move was started: take its gauge */
+ 
+-void Player_move(PLW* wk, u16 lv_data) {
++void Player_move_orig(PLW* wk, u16 lv_data) {   /* was Player_move: unchanged */
+     s16 i;
+     if (Demo_Lever_Play != 0xFF) {
+         if (wk->wu.operator) {
+@@ -751,3 +751,16 @@ void clear_tk_flags(PLW* wk) {
+     wk->att_plus = 8;
+     wk->def_plus = 8;
+ }
++
++
++#pragma section CHEAT
++/* Cheat (mixed specials): give a fighter its own tables back once it has left a borrowed special
++   (cheat_mix_restore, CHARMOVE.c), before and after its update. */
++void cheat_mix_restore(PLW* wk, s16 restart);
++
++void Player_move(PLW* wk, u16 lv_data) {
++    cheat_mix_restore(wk, 1);
++    Player_move_orig(wk, lv_data);
++    cheat_mix_restore(wk, 1);
++}
++#pragma section
+diff --git a/src/PLPAT.c b/src/PLPAT.c
+index ab0ffa1..42f4234 100644
+--- a/src/PLPAT.c
++++ b/src/PLPAT.c
+@@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
+ };
+ 
+ 
+-void Player_attack(PLW* wk) {
++void Player_attack_orig(PLW* wk) {   /* was Player_attack: unchanged */
+     wk->wu.next_z = wk->wu.my_priority;
+     wk->running_f = 0;
+     wk->py->flag = 0;
+@@ -809,3 +809,260 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+         wk->wu.xyz[1].disp.pos = 0;
+     }
+ }
++
++
++#pragma section CHEAT
++/* Cheat (mixed specials): each special move of a fighter is another character's special. When a
++   ground special starts, the fighter borrows the donor's tables (cheat_mix_tables, CHARMOVE.c):
++   its animation, hit boxes, attacks, movement and sounds, in the fighter's own colours. wk->as is
++   pointed at the donor's row for the same strength, routine_no[2] is set to the donor's routine,
++   and Player_attack runs the donor's attack code (plxx_extra_attack_table[donor]) until the
++   fighter leaves the attack state or starts a new attack; then the tables go back
++   (cheat_mix_restore, cheat_mix_end). Supers, air specials and normals are the fighter's
++   own; in a bonus stage nothing is mixed. The fixed loadouts are in cheat_mix_set. */
++typedef struct { u8 donor; u8 slot; u8 rno[4]; } CHEAT_MIX_MOVE;
++void cheat_mix_tables(WORK* wk, s16 cs);
++void cheat_mix_end(PLW* wk);
++s32 random_16_com(void);
++
++/* The fixed loadouts: each special input of a character, in slot order from slot 28, does
++   another character's special (donor 255: its own move). Characters without a loadout keep
++   their own moves. */
++const CHEAT_MIX_MOVE cheat_mix_set_0[4] = {  /* Gill */
++    {  2, 30, { 18, 18, 18, 18 } },  /* Ryu: Tatsumaki Senpukyaku */
++    { 19, 28, { 16, 16, 16, 16 } },  /* Twelve: A.X.E. */
++    { 14, 31, { 16, 16, 16, 16 } },  /* Gouki: Gou Hadoken */
++    { 11, 28, { 17, 17, 17, 17 } },  /* Ken: Shoryuken */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_1[6] = {  /* Alex */
++    {  2, 28, { 17, 17, 17, 17 } },  /* Ryu: Shoryuken */
++    {  4, 32, { 22, 22, 22, 22 } },  /* Dudley: Ducking */
++    { 19, 29, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. */
++    { 11, 30, { 18, 18, 18, 18 } },  /* Ken: Tatsumaki Senpukyaku */
++    {  5, 30, { 16, 16, 16, 16 } },  /* Necro: Tornado Hook */
++    { 12, 31, { 20, 20, 20, 20 } },  /* Sean: Zenten (roll) */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_2[4] = {  /* Ryu */
++    { 20, 28, { 17, 17, 17, 17 } },  /* Remy: Rising Rage Flash */
++    { 16, 30, { 19, 19, 19, 19 } },  /* Chun-Li: Kikouken */
++    {  7, 30, { 22, 22, 22, 26 } },  /* Ibuki: Hien */
++    {  4, 30, { 18, 18, 18, 18 } },  /* Dudley: Cross Counter */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_3[5] = {  /* Yun */
++    {  8, 30, { 18, 18, 18, 18 } },  /* Elena: Mallet Smash */
++    {  5, 31, { 21, 21, 21, 25 } },  /* Necro: Flying Viper */
++    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
++    { 14, 30, { 17, 17, 17, 17 } },  /* Gouki: Gou Shoryuken */
++    { 10, 30, { 18, 18, 18, 18 } },  /* Yang: Tourou Zan */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_4[6] = {  /* Dudley */
++    {  3, 31, { 17, 17, 17, 17 } },  /* Yun: Nishoukyaku */
++    {  7, 29, { 18, 18, 18, 18 } },  /* Ibuki: Raida */
++    {  8, 31, { 24, 24, 24, 24 } },  /* Elena: Lynx Tail */
++    { 13, 28, { 23, 23, 23, 23 } },  /* Urien: Chariot Tackle */
++    { 12, 28, { 22, 22, 22, 22 } },  /* Sean: Sean Tackle */
++    { 20, 29, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (high) */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_5[5] = {  /* Necro */
++    {  3, 30, { 16, 16, 16, 16 } },  /* Yun: Kobokushi */
++    {  4, 28, { 16, 16, 16, 16 } },  /* Dudley: Jet Upper */
++    {  8, 29, { 17, 17, 17, 17 } },  /* Elena: Rhino Horn */
++    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
++    { 17, 29, { 18, 18, 18, 18 } },  /* Makoto: Oroshi */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_6[6] = {  /* Hugo */
++    {  7, 34, { 25, 25, 25, 25 } },  /* Ibuki: Kasumi Gake */
++    { 13, 31, { 19, 19, 19, 19 } },  /* Urien: Dangerous Headbutt */
++    { 17, 28, { 18, 18, 18, 18 } },  /* Makoto: Fukiage */
++    {  0, 30, { 16, 16, 16, 16 } },  /* Gill: Pyrokinesis */
++    { 18, 28, { 16, 16, 16, 16 } },  /* Q: Dashing Head Attack */
++    { 16, 31, { 21, 21, 21, 21 } },  /* Chun-Li: Hazan Shuu */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_7[7] = {  /* Ibuki */
++    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
++    {  9, 31, { 24, 24, 24, 25 } },  /* Oro: Jinchuu Watari */
++    {  2, 31, { 23, 23, 23, 23 } },  /* Ryu: Joudan Sokutou Geri */
++    {  4, 30, { 18, 18, 18, 18 } },  /* Dudley: Cross Counter */
++    { 12, 32, { 21, 21, 21, 21 } },  /* Sean: Tornado */
++    { 13, 30, { 16, 16, 16, 16 } },  /* Urien: Metallic Sphere */
++    {  5, 28, { 19, 19, 19, 19 } },  /* Necro: Snake Fang */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_8[5] = {  /* Elena */
++    { 10, 29, { 23, 23, 23, 23 } },  /* Yang: Kaihou */
++    { 18, 29, { 17, 17, 17, 17 } },  /* Q: Dashing Leg Attack */
++    {  7, 31, { 25, 25, 25, 25 } },  /* Ibuki: Tsuiji Goe */
++    { 19, 30, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. (kick) */
++    {  1, 32, { 26, 26, 26, 26 } },  /* Alex: Slash Elbow */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_9[4] = {  /* Oro */
++    { 16, 28, { 16, 16, 16, 16 } },  /* Chun-Li: Spinning Bird Kick */
++    {  6, 31, { 16, 16, 16, 16 } },  /* Hugo: Giant Palm Bomber */
++    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
++    { 10, 31, { 17, 17, 17, 17 } },  /* Yang: Senkyuutai */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_10[5] = {  /* Yang */
++    {  3, 29, { 24, 24, 24, 24 } },  /* Yun: Tetsuzan Kou */
++    {  1, 28, { 17, 17, 17, 17 } },  /* Alex: Air Knee Smash */
++    {  8, 32, { 23, 23, 23, 23 } },  /* Elena: Spin Scythe */
++    { 12, 30, { 19, 19, 19, 25 } },  /* Sean: Ryuubi Kyaku */
++    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_11[3] = {  /* Ken */
++    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
++    { 14, 33, { 16, 16, 16, 16 } },  /* Gouki: Shakunetsu Hadoken */
++    { 17, 30, { 16, 16, 16, 16 } },  /* Makoto: Hayate */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_12[5] = {  /* Sean */
++    { 20, 31, { 18, 18, 18, 18 } },  /* Remy: Cold Blue Kick */
++    {  5, 29, { 17, 17, 17, 17 } },  /* Necro: Denji Blast */
++    { 13, 29, { 24, 24, 24, 17 } },  /* Urien: Violence Knee Drop */
++    {  2, 29, { 16, 16, 16, 16 } },  /* Ryu: Hadoken */
++    { 14, 32, { 18, 18, 18, 18 } },  /* Gouki: Tatsumaki Zankuukyaku */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_13[4] = {  /* Urien */
++    {  7, 32, { 20, 20, 20, 20 } },  /* Ibuki: Tsumuji */
++    {  9, 28, { 17, 17, 17, 17 } },  /* Oro: Oni Yanma */
++    { 16, 30, { 19, 19, 19, 19 } },  /* Chun-Li: Kikouken */
++    {  5, 32, { 24, 24, 24, 26 } },  /* Necro: Rising Cobra */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_14[8] = {  /* Gouki */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    {  0, 31, { 19, 19, 19, 19 } },  /* Gill: Psycho Headbutt */
++    { 13, 30, { 16, 16, 16, 16 } },  /* Urien: Metallic Sphere */
++    {  3, 32, { 18, 18, 18, 18 } },  /* Yun: Zesshou Hohou */
++    {  4, 33, { 22, 22, 22, 22 } },  /* Dudley: Short Swing Blow */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    {  1, 30, { 16, 16, 16, 16 } },  /* Alex: Flash Chop */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_16[4] = {  /* Chun-Li */
++    { 12, 29, { 24, 24, 24, 24 } },  /* Sean: Dragon Smash */
++    { 18, 30, { 18, 18, 18, 18 } },  /* Q: High Speed Barrage */
++    {  2, 29, { 16, 16, 16, 16 } },  /* Ryu: Hadoken */
++    {  6, 32, { 18, 18, 18, 25 } },  /* Hugo: Monster Lariat */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_17[4] = {  /* Makoto */
++    {  7, 28, { 16, 16, 16, 16 } },  /* Ibuki: Kazekiri */
++    { 11, 29, { 16, 16, 16, 16 } },  /* Ken: Hadoken */
++    {  4, 31, { 17, 17, 17, 17 } },  /* Dudley: Machine Gun Blow */
++    { 10, 32, { 16, 16, 16, 16 } },  /* Yang: Byakko Soushouda */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_18[4] = {  /* Q */
++    {  0, 28, { 18, 18, 18, 18 } },  /* Gill: Cyber Lariat */
++    { 14, 30, { 17, 17, 17, 17 } },  /* Gouki: Gou Shoryuken */
++    { 19, 29, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. */
++    {  5, 32, { 24, 24, 24, 26 } },  /* Necro: Rising Cobra */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_19[3] = {  /* Twelve */
++    {  0, 29, { 17, 17, 17, 17 } },  /* Gill: Moonsault Knee Drop */
++    { 11, 29, { 16, 16, 16, 16 } },  /* Ken: Hadoken */
++    { 14, 33, { 16, 16, 16, 16 } },  /* Gouki: Shakunetsu Hadoken */
++};
++const CHEAT_MIX_MOVE cheat_mix_set_20[4] = {  /* Remy */
++    { 12, 29, { 24, 24, 24, 24 } },  /* Sean: Dragon Smash */
++    {  0, 30, { 16, 16, 16, 16 } },  /* Gill: Pyrokinesis */
++    {  4, 33, { 22, 22, 22, 22 } },  /* Dudley: Short Swing Blow */
++    {  7, 30, { 22, 22, 22, 26 } },  /* Ibuki: Hien */
++};
++
++const CHEAT_MIX_MOVE* const cheat_mix_set[24] = {
++    cheat_mix_set_0,
++    cheat_mix_set_1,
++    cheat_mix_set_2,
++    cheat_mix_set_3,
++    cheat_mix_set_4,
++    cheat_mix_set_5,
++    cheat_mix_set_6,
++    cheat_mix_set_7,
++    cheat_mix_set_8,
++    cheat_mix_set_9,
++    cheat_mix_set_10,
++    cheat_mix_set_11,
++    cheat_mix_set_12,
++    cheat_mix_set_13,
++    cheat_mix_set_14,
++    0,
++    cheat_mix_set_16,
++    cheat_mix_set_17,
++    cheat_mix_set_18,
++    cheat_mix_set_19,
++    cheat_mix_set_20,
++    0,
++    0,
++    0
++};
++const s8 cheat_mix_count[24] = { 4, 6, 4, 5, 6, 5, 6, 7, 5, 4, 5, 3, 5, 4, 8, 0, 4, 4, 4, 3, 4, 0, 0, 0 };
++
++const CHEAT_MIX_MOVE* cheat_mix_pick(PLW* wk, s16 k) {
++    if (k < cheat_mix_count[wk->player_number] && cheat_mix_set[wk->player_number][k].donor != 255) {
++        return &cheat_mix_set[wk->player_number][k];
++    }
++    return 0;
++}
++
++/* At the start of an attack: if it is a mixed ground special, borrow the donor's move. */
++void cheat_mix_start(PLW* wk) {
++    const AS_ROW* base = &asstbl_sa_ground[wk->player_number][8][0];  /* slot 28, the first ground special */
++    s16 d = (const AS_ROW*)wk->as - base;
++    const CHEAT_MIX_MOVE* mv;
++    cheat_mix_end(wk);
++    if (wk->wu.routine_no[2] < 16 || Bonus_Game_Flag || d < 0 || d >= 40) {
++        return;
++    }
++    mv = cheat_mix_pick(wk, d >> 2);
++    if (mv == 0) {
++        return;
++    }
++    cheat_mix_tables(&wk->wu, plid_data[mv->donor]);
++    wk->as = &asstbl_sa_ground[mv->donor][mv->slot - 20][d & 3].as;
++    wk->wu.routine_no[2] = mv->rno[d & 3];
++    wk->pt_free[1] = 1;
++    wk->pt_free[2] = mv->donor;
++}
++
++void Player_attack(PLW* wk) {
++    wk->wu.next_z = wk->wu.my_priority;
++    wk->running_f = 0;
++    wk->py->flag = 0;
++    wk->guard_flag = 3;
++    wk->guard_chuu = 0;
++    wk->tsukami_f = 0;
++    wk->tsukamare_f = 0;
++    wk->scr_pos_set_flag = 1;
++    wk->dm_hos_flag = 0;
++    wk->ukemi_success = 0;
++    wk->zuru_timer = 0;
++    wk->zuru_ix_counter = 0;
++    wk->sa_stop_flag = 0;
++    wk->ukemi_success = 0;
++    wk->ukemi_ok_timer = 0;
++    wk->uot_cd_ok_flag = 0;
++    wk->hazusenai_flag = 0;
++    wk->cat_break_reserve = 0;
++    check_em_tk_power_off(wk, (PLW*)wk->wu.target_adrs);
++    if (wk->wu.routine_no[3] == RN3_START) {
++        wk->caution_flag = 1;
++        wk->dm_vital_backup = 0;
++        wk->dm_vital_use = 0;
++        wk->total_att_hit_ok = 0;
++        wk->hsjp_ok = 0;
++        cheat_mix_start(wk);
++    }
++    jumping_guard_type_check(wk);
++    if (wk->wu.routine_no[2] > 15) {
++        plxx_extra_attack_table[wk->pt_free[1] ? wk->pt_free[2] : wk->player_number](wk);
++    } else {
++        wk->sa->saeff_ok = 0;
++        wk->sa->saeff_mp = 0;
++        plpat_lv_00[wk->wu.routine_no[2]](wk);
++    }
++    wk->wu.next_z = ((PLW*)wk->wu.target_adrs)->wu.my_priority - 3;
++    if (wk->wu.cg_prio) {
++        if (wk->wu.cg_prio == 1) {
++            wk->wu.next_z += 4;
++        } else {
++            wk->wu.next_z -= 4;
++        }
++    }
++}
++#pragma section

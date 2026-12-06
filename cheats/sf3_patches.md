@@ -2731,3 +2731,156 @@ moved code or data. `git apply --check` against main: applies.
 - `Ranking_01_1st` is skipped, so its `tilemap_fill_all`, `Ranking_Sub` and `effect_58_init`
   don't run. If the text layer from the demo fight is left on screen during the wipe, that is why.
 - The ranking after a game (with name entry) is not changed.
+
+## Every fighter's special moves are other fighters' special moves (a fixed set)
+
+**Source diff:** `patches/mixed-specials-static.diff`
+**BPS:** `sf3_ggpatch/mixed-specials-static/` (simm1.0-.3)
+**Changes:** 2890 bytes. 1660 in the cheat area (06700000-067006D0: the hooks, `cheat_mix_tables`,
+`cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
+that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
+**Recorded:** 2026-12-06 02:14:01
+
+**Mechanism:** `check_special_attack` (`src/PLS03.c`) checks the command slots 28-37 of the fighter's
+`player_cmd` entry (`data/cmd_data.c`). On a match it sets
+`wk->as = &asstbl_sa_ground[pn][i - 20][j].as` (`j` is the strength, 3 = EX) and calls
+`hissatsu_setup_union(wk, wk->cp->waza_r[i][j])`, which puts the fighter in `PLAYER_ATTACK`
+(`routine_no[1]` 4) with the move's routine in `routine_no[2]`. `Player_attack` (`src/PLPAT.c`) then runs
+`plxx_extra_attack_table[wk->player_number](wk)` for `routine_no[2]` 16 and up, and that routine plays
+animations from the fighter's own tables (set by `set_char_base_data` from `char_init_data[charset_id]`).
+
+The cheat gives each input a donor move from another character: a table of `{donor, slot, rno[4]}` per
+character, in slot order (`cheat_mix_set`, `cheat_mix_pick`). Hooks:
+
+- `Player_attack` (renamed `Player_attack_orig`, the copy is the same apart from two lines): on the
+  first frame of a special (`RN3_START`), `cheat_mix_start` finds the slot from `wk->as`, borrows the
+  donor's tables with `cheat_mix_tables(&wk->wu, plid_data[donor])` (all of `set_char_base_data`'s tables
+  except the fighter's own colours, priority, sprite group and Z position), points `wk->as` at the donor's
+  `asstbl_sa_ground` row and sets `routine_no[2]` to the donor's routine. `pt_free[1]` (1 = borrowed) and
+  `pt_free[2]` (the donor) hold the state; the game never uses `pt_free`. The dispatch is
+  `plxx_extra_attack_table[wk->pt_free[1] ? wk->pt_free[2] : wk->player_number](wk)`.
+- `Player_move` (`src/PLMAIN.c`) and `set_char_move_init` (`src/CHARMOVE.c`, K&R like the original):
+  `cheat_mix_restore` gives the fighter's own tables back once it leaves `PLAYER_ATTACK`, and restarts an
+  animation still running from the donor's tables from the fighter's own table.
+- Counter moves (Dudley's Cross Counter, `CM_ATMF` sets `atemi_flag` 1): a caught hit first puts the
+  fighter in `PLAYER_DAMAGE`, then `damage_atemi_setup` (`src/PLPDM.c`) jumps back to the attack routine.
+  The tables stay borrowed in `PLAYER_DAMAGE` while `atemi_flag` is 1 or 2.
+
+Projectiles work as they are: `effect_13_init` takes its data from the donor's script.
+
+The loadouts (input → move):
+
+- Gill: Cyber Lariat → Ryu Tatsumaki; Moonsault Knee Drop → Twelve A.X.E.; Pyrokinesis → Gouki Gou
+  Hadoken; Psycho Headbutt → Ken Shoryuken.
+- Alex: Air Knee Smash → Ryu Shoryuken; Power Bomb → Dudley Ducking; Flash Chop → Twelve N.D.L.; Air
+  Stampede → Ken Tatsumaki; Slash Elbow → Necro Tornado Hook; Spiral DDT → Sean Zenten.
+- Ryu: Shoryuken → Remy Rising Rage Flash; Hadoken → Chun-Li Kikouken; Tatsumaki → Ibuki Hien; Joudan →
+  Dudley Cross Counter.
+- Yun: Zenpou Tenshin → Elena Mallet Smash; Tetsuzan Kou → Necro Flying Viper; Kobokushi → Remy Light
+  of Virtue (low); Nishoukyaku → Gouki Gou Shoryuken; Zesshou Hohou → Yang Tourou Zan.
+- Dudley: Jet Upper → Yun Nishoukyaku; Punch and Cross → Ibuki Raida; Cross Counter → Elena Lynx Tail;
+  Machine Gun Blow → Urien Chariot Tackle; Ducking → Sean Tackle; Short Swing Blow → Remy Light of
+  Virtue (high).
+- Necro: Snake Fang → Yun Kobokushi; Denji Blast → Dudley Jet Upper; Tornado Hook → Elena Rhino Horn;
+  Flying Viper → Oro Nichirin Shou; Rising Cobra → Makoto Oroshi.
+- Hugo: Moonsault Press → Ibuki Kasumi Gake; Meat Squasher → Urien Dangerous Headbutt; Shootdown
+  Backbreaker → Makoto Fukiage; Giant Palm Bomber → Gill Pyrokinesis; Monster Lariat → Q Dashing Head
+  Attack; Ultra Throw → Chun-Li Hazan Shuu.
+- Ibuki: Kazekiri → Elena Scratch Wheel; Raida → Oro Jinchuu Watari; Hien → Ryu Joudan; Tsuiji Goe →
+  Dudley Cross Counter; Tsumuji → Sean Tornado; Kubiori → Urien Metallic Sphere; Kasumi Gake → Necro
+  Snake Fang.
+- Elena: Scratch Wheel → Yang Kaihou; Rhino Horn → Q Dashing Leg Attack; Mallet Smash → Ibuki Tsuiji
+  Goe; Lynx Tail → Twelve N.D.L. (kick); Spin Scythe → Alex Slash Elbow.
+- Oro: Oni Yanma → Chun-Li Spinning Bird Kick; Niou Riki → Hugo Giant Palm Bomber; Nichirin Shou → Remy
+  Light of Virtue (low); Jinchuu Watari → Yang Senkyuutai.
+- Yang: Zenpou Tenshin → Yun Tetsuzan Kou; Kaihou → Alex Air Knee Smash; Tourou Zan → Elena Spin
+  Scythe; Senkyuutai → Sean Ryuubi Kyaku; Byakko Soushouda → Oro Nichirin Shou.
+- Ken: Shoryuken → Elena Scratch Wheel; Hadoken → Gouki Shakunetsu Hadoken; Tatsumaki → Makoto Hayate.
+- Sean: Sean Tackle → Remy Cold Blue Kick; Dragon Smash → Necro Denji Blast; Ryuubi Kyaku → Urien
+  Violence Knee Drop; Zenten → Ryu Hadoken; Tornado → Gouki Tatsumaki.
+- Urien: Chariot Tackle → Ibuki Tsumuji; Violence Knee Drop → Oro Oni Yanma; Metallic Sphere → Chun-Li
+  Kikouken; Dangerous Headbutt → Necro Rising Cobra.
+- Gouki: Gou Shoryuken → Gill Psycho Headbutt; Gou Hadoken → Urien Metallic Sphere; Tatsumaki → Yun
+  Zesshou Hohou; Shakunetsu Hadoken → Dudley Short Swing Blow; Hyakkishuu → Alex Flash Chop. Ashura
+  Senkuu and slot 34 stay his own.
+- Chun-Li: Spinning Bird Kick → Sean Dragon Smash; Hyakuretsu Kyaku → Q High Speed Barrage; Kikouken →
+  Ryu Hadoken; Hazan Shuu → Hugo Monster Lariat.
+- Makoto: Fukiage → Ibuki Kazekiri; Oroshi → Ken Hadoken; Hayate → Dudley Machine Gun Blow; Karakusa →
+  Yang Byakko Soushouda.
+- Q: Dashing Head Attack → Gill Cyber Lariat; Dashing Leg Attack → Gouki Gou Shoryuken; High Speed
+  Barrage → Twelve N.D.L.; Capture and Deadly Blow → Necro Rising Cobra. His move for while his super
+  art is active stays his own.
+- Twelve: A.X.E. → Gill Moonsault Knee Drop; N.D.L. → Ken Hadoken; N.D.L. (kick) → Gouki Shakunetsu
+  Hadoken.
+- Remy: Rising Rage Flash → Sean Dragon Smash; Light of Virtue (high) → Gill Pyrokinesis; Light of
+  Virtue (low) → Dudley Short Swing Blow; Cold Blue Kick → Ibuki Hien.
+
+Each move was picked for its job (anti-air, projectile, rush, other) from the pools of "Every fighter's
+special moves are random other fighters' special moves (a new set each game)", with no donor twice for
+one fighter. Grew out of the prototype "Ryu does Ibuki's Hien" (not kept).
+
+**Evidence:** `check_special_attack`, `hissatsu_setup_union` (`src/PLS03.c`), `Player_attack`
+(`src/PLPAT.c`), `set_char_base_data`, `set_char_move_init` (`src/CHARMOVE.c`), `Player_move`
+(`src/PLMAIN.c`), `get_damage_reaction_data` and `damage_atemi_setup` (`src/PLPDM.c`), `player_cmd`
+(`data/cmd_data.c`), `asstbl_sa_ground` (`data/asstbl.c`), `plid_data`. The diff is made by a script
+from `data/cmd_data.c`, so each donor routine number is the one in the donor's command entry.
+`git apply --check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Tested by the user in MAME (2026-12-06): everything tried worked, including Gill's Pyrokinesis on
+  Hugo and Remy and Dudley's Cross Counter (also when it catches a hit). Not every move was tried.
+- Only ground specials (slots 28-37) change. Super arts, air specials and normal moves are the
+  fighter's own. Command throws are never given out (they are replaced on Alex, Hugo and Q).
+- The input of each move stays the fighter's own (Ryu's 236+P does Chun-Li's Kikouken).
+- The donor's move plays in the fighter's colours, so it can look off (Ibuki's Hien on Ryu did).
+- Gill has no EX moves: his EX rows in `asstbl_sa_ground` copy the heavy ones. An EX input on a Gill
+  move spends the meter and does the heavy version (Remy, checked by the user). No soft lock.
+- A projectile on an input that was not a projectile input may not have the one-on-screen limit.
+- Gill is only played with a cheat that makes him selectable.
+- No ROM built (ask for one).
+
+## Every fighter's special moves are random other fighters' special moves (a new set each game)
+
+**Source diff:** `patches/mixed-specials-random.diff`
+**BPS:** `sf3_ggpatch/mixed-specials-random/` (simm1.0-.3)
+**Changes:** 3329 bytes. 2096 in the cheat area (06700000-06700893: the hooks, `cheat_mix_tables`,
+`cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
+entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
+and `Sel_PL_3rd`, now the hooks.
+**Recorded:** 2026-12-06 02:14:01
+
+**Mechanism:** The same move swap as "Every fighter's special moves are other fighters' special moves
+(a fixed set)" (the `Player_attack`, `Player_move` and `set_char_move_init` hooks), with a random
+`cheat_mix_pick`:
+
+- Each special input of each fighter has a role (`cheat_mix_roles[24][10]`, -1 = the fighter's own
+  move): 0 anti-air (16 moves), 1 projectile (12), 2 rush (23), 3 other (26).
+- `cheat_mix_pick(wk, k)` runs an LCG (`x = x * 1103515245 + 12345`) from the side's seed for slots
+  0 to k, takes `(x >> 16) % n` in that role's pool, and steps past donors already used (the fighter's
+  own character first), so no donor comes twice.
+- The seed for each side is in `unused_flag_a` and `unused_flag_b` (s8 globals the game only clears in
+  `mode_init`). `Sel_PL_3rd` (`src/sel_pl.c`) is renamed `Sel_PL_3rd_orig`; the hook calls it and, when
+  the player confirms a character (`SP_No[ID][0]` moves on) and `Continue_Coin[ID] == 0` (a new game, not
+  a continue), sets a new seed from `random_16_com()` (never 0). A seed of 0 gets one at once.
+
+So the moves change each new game (and after a reset), and a continue keeps them.
+
+**Evidence:** As in the fixed-set entry, plus `Sel_PL_3rd`, `SP_No`, `Continue_Coin` (reset in
+`src/continue.c`, counted up in `src/entry_2.c`), `unused_flag_a` and `unused_flag_b`. `git apply
+--check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Tested by the user in MAME (2026-12-06): new moves after each reset, the same moves after a
+  continue, no problems seen. Not every move was drawn.
+- The pools leave out command throws, super arts and air-only moves. Gouki's Ashura Senkuu (and slot
+  34) and Q's move for while his super art is active stay their own.
+- A role only says what kind of move it is, not the input: any 236+P can become a Shoryuken.
+- Both sides draw separately, so a mirror match gets two different sets.
+- The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit).
+- No ROM built (ask for one).
