@@ -2736,10 +2736,12 @@ moved code or data. `git apply --check` against main: applies.
 
 **Source diff:** `patches/mixed-specials-static.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-static/` (simm1.0-.3)
-**Changes:** 2890 bytes. 1660 in the cheat area (06700000-067006D0: the hooks, `cheat_mix_tables`,
+**Changes:** 3397 bytes. 2167 in the cheat area (06700000-067010C4: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
 that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
 **Recorded:** 2026-12-06 02:14:01
+
+Tags: `demo-ready` `play-start` `video-ready` `interesting`
 
 **Mechanism:** `check_special_attack` (`src/PLS03.c`) checks the command slots 28-37 of the fighter's
 `player_cmd` entry (`data/cmd_data.c`). On a match it sets
