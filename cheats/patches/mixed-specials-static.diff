@@ -123,7 +123,7 @@ index 2038cb4..ad80037 100644
 +}
 +#pragma section
 diff --git a/src/PLPAT.c b/src/PLPAT.c
-index ab0ffa1..42f4234 100644
+index ab0ffa1..ca3c256 100644
 --- a/src/PLPAT.c
 +++ b/src/PLPAT.c
 @@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
@@ -135,80 +135,179 @@ index ab0ffa1..42f4234 100644
      wk->wu.next_z = wk->wu.my_priority;
      wk->running_f = 0;
      wk->py->flag = 0;
-@@ -809,3 +809,260 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+@@ -809,3 +809,526 @@ void hoken_muriyari_chakuchi(PLW* wk) {
          wk->wu.xyz[1].disp.pos = 0;
      }
  }
 +
 +
 +#pragma section CHEAT
-+/* Cheat (mixed specials): each special move of a fighter is another character's special. When a
-+   ground special starts, the fighter borrows the donor's tables (cheat_mix_tables, CHARMOVE.c):
++/* Cheat (mixed specials): each special move and super art of a fighter is another character's.
++   When a ground special or super art starts, the fighter borrows the donor's tables (cheat_mix_tables, CHARMOVE.c):
 +   its animation, hit boxes, attacks, movement and sounds, in the fighter's own colours. wk->as is
 +   pointed at the donor's row for the same strength, routine_no[2] is set to the donor's routine,
 +   and Player_attack runs the donor's attack code (plxx_extra_attack_table[donor]) until the
 +   fighter leaves the attack state or starts a new attack; then the tables go back
-+   (cheat_mix_restore, cheat_mix_end). Supers, air specials and normals are the fighter's
-+   own; in a bonus stage nothing is mixed. The fixed loadouts are in cheat_mix_set. */
++   (cheat_mix_restore, cheat_mix_end). Air specials, air super arts and normals are the
++   fighter's own; in a bonus stage nothing is mixed. The super art gauge is the fighter's own. The fixed loadouts are in cheat_mix_set. */
 +typedef struct { u8 donor; u8 slot; u8 rno[4]; } CHEAT_MIX_MOVE;
 +void cheat_mix_tables(WORK* wk, s16 cs);
 +void cheat_mix_end(PLW* wk);
 +s32 random_16_com(void);
 +
-+/* The fixed loadouts: each special input of a character, in slot order from slot 28, does
-+   another character's special (donor 255: its own move). Characters without a loadout keep
-+   their own moves. */
-+const CHEAT_MIX_MOVE cheat_mix_set_0[4] = {  /* Gill */
++/* The fixed loadouts: each ground super art and special input of a character, in slot order from
++   slot 20 (super arts 20-25, specials 28-37), does another character's move (donor 255: its own).
++   Each was picked for its job (anti-air, projectile, rush, other, super art), with no donor twice
++   among a fighter's specials or among its super arts. */
++const CHEAT_MIX_MOVE cheat_mix_set_0[18] = {  /* Gill */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 12, 20, { 16, 16, 16, 16 } },  /* Sean: SA I Hadou Burst */
++    { 13, 21, { 21, 21, 21, 21 } },  /* Urien: SA II Temporal Thunder */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  2, 30, { 18, 18, 18, 18 } },  /* Ryu: Tatsumaki Senpukyaku */
 +    { 19, 28, { 16, 16, 16, 16 } },  /* Twelve: A.X.E. */
 +    { 14, 31, { 16, 16, 16, 16 } },  /* Gouki: Gou Hadoken */
 +    { 11, 28, { 17, 17, 17, 17 } },  /* Ken: Shoryuken */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_1[6] = {  /* Alex */
++const CHEAT_MIX_MOVE cheat_mix_set_1[18] = {  /* Alex */
++    { 13, 20, { 20, 20, 20, 20 } },  /* Urien: SA I Tyrant Slaughter */
++    { 14, 21, { 20, 20, 20, 20 } },  /* Gouki: SA II Messatsu Gou Shoryu */
++    { 16, 22, { 22, 22, 22, 22 } },  /* Chun-Li: SA III Tensei Ranka */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  2, 28, { 17, 17, 17, 17 } },  /* Ryu: Shoryuken */
 +    {  4, 32, { 22, 22, 22, 22 } },  /* Dudley: Ducking */
 +    { 19, 29, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. */
 +    { 11, 30, { 18, 18, 18, 18 } },  /* Ken: Tatsumaki Senpukyaku */
 +    {  5, 30, { 16, 16, 16, 16 } },  /* Necro: Tornado Hook */
 +    { 12, 31, { 20, 20, 20, 20 } },  /* Sean: Zenten (roll) */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_2[4] = {  /* Ryu */
++const CHEAT_MIX_MOVE cheat_mix_set_2[18] = {  /* Ryu */
++    { 17, 20, { 17, 17, 17, 17 } },  /* Makoto: SA II Abare Tosanami */
++    { 18, 20, { 20, 20, 20, 20 } },  /* Q: SA I Critical Combo Attack */
++    { 20, 20, { 16, 16, 16, 16 } },  /* Remy: SA I Light of Justice */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 20, 28, { 17, 17, 17, 17 } },  /* Remy: Rising Rage Flash */
 +    { 16, 30, { 19, 19, 19, 19 } },  /* Chun-Li: Kikouken */
 +    {  7, 30, { 22, 22, 22, 26 } },  /* Ibuki: Hien */
 +    {  4, 30, { 18, 18, 18, 18 } },  /* Dudley: Cross Counter */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_3[5] = {  /* Yun */
++const CHEAT_MIX_MOVE cheat_mix_set_3[18] = {  /* Yun */
++    { 20, 21, { 20, 20, 20, 20 } },  /* Remy: SA III Blue Nocturne */
++    {  0, 25, { 22, 22, 22, 22 } },  /* Gill: Seraphic Wing */
++    {  2, 22, { 20, 20, 20, 20 } },  /* Ryu: SA II Shin Shoryuken */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  8, 30, { 18, 18, 18, 18 } },  /* Elena: Mallet Smash */
 +    {  5, 31, { 21, 21, 21, 25 } },  /* Necro: Flying Viper */
 +    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
 +    { 14, 30, { 17, 17, 17, 17 } },  /* Gouki: Gou Shoryuken */
 +    { 10, 30, { 18, 18, 18, 18 } },  /* Yang: Tourou Zan */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_4[6] = {  /* Dudley */
++const CHEAT_MIX_MOVE cheat_mix_set_4[18] = {  /* Dudley */
++    {  2, 21, { 21, 21, 21, 21 } },  /* Ryu: SA III Denjin Hadoken */
++    {  7, 20, { 19, 19, 19, 19 } },  /* Ibuki: SA III Yami Shigure */
++    {  9, 21, { 21, 21, 21, 21 } },  /* Oro: SA II Yagyou Dama */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  3, 31, { 17, 17, 17, 17 } },  /* Yun: Nishoukyaku */
 +    {  7, 29, { 18, 18, 18, 18 } },  /* Ibuki: Raida */
 +    {  8, 31, { 24, 24, 24, 24 } },  /* Elena: Lynx Tail */
 +    { 13, 28, { 23, 23, 23, 23 } },  /* Urien: Chariot Tackle */
 +    { 12, 28, { 22, 22, 22, 22 } },  /* Sean: Sean Tackle */
 +    { 20, 29, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (high) */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_5[5] = {  /* Necro */
++const CHEAT_MIX_MOVE cheat_mix_set_5[18] = {  /* Necro */
++    {  4, 22, { 21, 21, 21, 21 } },  /* Dudley: SA III Corkscrew Blow */
++    { 10, 21, { 20, 20, 20, 20 } },  /* Yang: SA I Raishin Mahhaken */
++    { 11, 22, { 21, 21, 21, 21 } },  /* Ken: SA III Shippu Jinraikyaku */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  3, 30, { 16, 16, 16, 16 } },  /* Yun: Kobokushi */
 +    {  4, 28, { 16, 16, 16, 16 } },  /* Dudley: Jet Upper */
 +    {  8, 29, { 17, 17, 17, 17 } },  /* Elena: Rhino Horn */
 +    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
 +    { 17, 29, { 18, 18, 18, 18 } },  /* Makoto: Oroshi */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_6[6] = {  /* Hugo */
++const CHEAT_MIX_MOVE cheat_mix_set_6[18] = {  /* Hugo */
++    {  8, 21, { 20, 20, 20, 20 } },  /* Elena: SA II Brave Dance */
++    { 12, 21, { 17, 17, 17, 17 } },  /* Sean: SA II Shoryu Cannon */
++    { 14, 20, { 16, 16, 16, 16 } },  /* Gouki: SA I Messatsu Gou Hadou */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  7, 34, { 25, 25, 25, 25 } },  /* Ibuki: Kasumi Gake */
 +    { 13, 31, { 19, 19, 19, 19 } },  /* Urien: Dangerous Headbutt */
 +    { 17, 28, { 18, 18, 18, 18 } },  /* Makoto: Fukiage */
 +    {  0, 30, { 16, 16, 16, 16 } },  /* Gill: Pyrokinesis */
 +    { 18, 28, { 16, 16, 16, 16 } },  /* Q: Dashing Head Attack */
 +    { 16, 31, { 21, 21, 21, 21 } },  /* Chun-Li: Hazan Shuu */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_7[7] = {  /* Ibuki */
++const CHEAT_MIX_MOVE cheat_mix_set_7[18] = {  /* Ibuki */
++    { 12, 22, { 18, 18, 18, 18 } },  /* Sean: SA III Hyper Tornado */
++    { 14, 22, { 17, 17, 17, 17 } },  /* Gouki: SA III Messatsu Gou Rasen */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
 +    {  9, 31, { 24, 24, 24, 25 } },  /* Oro: Jinchuu Watari */
 +    {  2, 31, { 23, 23, 23, 23 } },  /* Ryu: Joudan Sokutou Geri */
@@ -216,46 +315,139 @@ index ab0ffa1..42f4234 100644
 +    { 12, 32, { 21, 21, 21, 21 } },  /* Sean: Tornado */
 +    { 13, 30, { 16, 16, 16, 16 } },  /* Urien: Metallic Sphere */
 +    {  5, 28, { 19, 19, 19, 19 } },  /* Necro: Snake Fang */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_8[5] = {  /* Elena */
++const CHEAT_MIX_MOVE cheat_mix_set_8[18] = {  /* Elena */
++    { 16, 21, { 20, 20, 20, 20 } },  /* Chun-Li: SA II Houyoku Sen */
++    { 20, 22, { 17, 17, 17, 17 } },  /* Remy: SA II Supreme Rising Rage Flash */
++    {  2, 20, { 19, 19, 19, 19 } },  /* Ryu: SA I Shinkuu Hadoken */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 10, 29, { 23, 23, 23, 23 } },  /* Yang: Kaihou */
 +    { 18, 29, { 17, 17, 17, 17 } },  /* Q: Dashing Leg Attack */
 +    {  7, 31, { 25, 25, 25, 25 } },  /* Ibuki: Tsuiji Goe */
 +    { 19, 30, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. (kick) */
 +    {  1, 32, { 26, 26, 26, 26 } },  /* Alex: Slash Elbow */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_9[4] = {  /* Oro */
++const CHEAT_MIX_MOVE cheat_mix_set_9[18] = {  /* Oro */
++    { 17, 22, { 18, 18, 18, 18 } },  /* Makoto: SA I Seichuusen Godanzuki */
++    {  0, 24, { 20, 20, 20, 20 } },  /* Gill: Meteor Strike */
++    {  3, 21, { 20, 20, 20, 20 } },  /* Yun: SA II Sourai Rengeki */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    {  5, 21, { 20, 20, 20, 20 } },  /* Necro: SA III Electric Snake */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 16, 28, { 16, 16, 16, 16 } },  /* Chun-Li: Spinning Bird Kick */
 +    {  6, 31, { 16, 16, 16, 16 } },  /* Hugo: Giant Palm Bomber */
 +    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
 +    { 10, 31, { 17, 17, 17, 17 } },  /* Yang: Senkyuutai */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_10[5] = {  /* Yang */
++const CHEAT_MIX_MOVE cheat_mix_set_10[18] = {  /* Yang */
++    {  1, 21, { 20, 20, 20, 20 } },  /* Alex: SA II Boomerang Raid */
++    {  4, 20, { 19, 19, 19, 19 } },  /* Dudley: SA I Rocket Uppercut */
++    {  8, 22, { 21, 21, 21, 21 } },  /* Elena: SA III Healing */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  3, 29, { 24, 24, 24, 24 } },  /* Yun: Tetsuzan Kou */
 +    {  1, 28, { 17, 17, 17, 17 } },  /* Alex: Air Knee Smash */
 +    {  8, 32, { 23, 23, 23, 23 } },  /* Elena: Spin Scythe */
 +    { 12, 30, { 19, 19, 19, 25 } },  /* Sean: Ryuubi Kyaku */
 +    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_11[3] = {  /* Ken */
++const CHEAT_MIX_MOVE cheat_mix_set_11[18] = {  /* Ken */
++    {  5, 20, { 18, 18, 18, 18 } },  /* Necro: SA I Magnetic Storm */
++    { 10, 22, { 21, 21, 21, 21 } },  /* Yang: SA II Tenshin Senkyuutai */
++    { 13, 22, { 22, 22, 22, 22 } },  /* Urien: SA III Aegis Reflector */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
 +    { 14, 33, { 16, 16, 16, 16 } },  /* Gouki: Shakunetsu Hadoken */
 +    { 17, 30, { 16, 16, 16, 16 } },  /* Makoto: Hayate */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_12[5] = {  /* Sean */
++const CHEAT_MIX_MOVE cheat_mix_set_12[18] = {  /* Sean */
++    { 11, 20, { 19, 19, 19, 19 } },  /* Ken: SA I Shoryu Reppa */
++    { 16, 20, { 18, 18, 18, 18 } },  /* Chun-Li: SA I Kikoushou */
++    { 18, 21, { 21, 21, 21, 21 } },  /* Q: SA II Deadly Double Combination */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 20, 31, { 18, 18, 18, 18 } },  /* Remy: Cold Blue Kick */
 +    {  5, 29, { 17, 17, 17, 17 } },  /* Necro: Denji Blast */
 +    { 13, 29, { 24, 24, 24, 17 } },  /* Urien: Violence Knee Drop */
 +    {  2, 29, { 16, 16, 16, 16 } },  /* Ryu: Hadoken */
 +    { 14, 32, { 18, 18, 18, 18 } },  /* Gouki: Tatsumaki Zankuukyaku */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_13[4] = {  /* Urien */
++const CHEAT_MIX_MOVE cheat_mix_set_13[18] = {  /* Urien */
++    { 19, 20, { 20, 20, 20, 20 } },  /* Twelve: SA I X.N.D.L. */
++    {  1, 22, { 21, 21, 21, 21 } },  /* Alex: SA III Stun Gun Headbutt */
++    {  3, 22, { 21, 21, 21, 21 } },  /* Yun: SA I You Hou */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  7, 32, { 20, 20, 20, 20 } },  /* Ibuki: Tsumuji */
 +    {  9, 28, { 17, 17, 17, 17 } },  /* Oro: Oni Yanma */
 +    { 16, 30, { 19, 19, 19, 19 } },  /* Chun-Li: Kikouken */
 +    {  5, 32, { 24, 24, 24, 26 } },  /* Necro: Rising Cobra */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_14[8] = {  /* Gouki */
++const CHEAT_MIX_MOVE cheat_mix_set_14[18] = {  /* Gouki */
++    {  4, 21, { 20, 20, 20, 20 } },  /* Dudley: SA II Rolling Thunder */
++    {  6, 21, { 23, 23, 23, 23 } },  /* Hugo: SA II Megaton Press */
++    {  7, 21, { 21, 21, 21, 21 } },  /* Ibuki: SA II Yoroi Doshi */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  0, 31, { 19, 19, 19, 19 } },  /* Gill: Psycho Headbutt */
@@ -264,35 +456,108 @@ index ab0ffa1..42f4234 100644
 +    {  4, 33, { 22, 22, 22, 22 } },  /* Dudley: Short Swing Blow */
 +    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  1, 30, { 16, 16, 16, 16 } },  /* Alex: Flash Chop */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_16[4] = {  /* Chun-Li */
++const CHEAT_MIX_MOVE cheat_mix_set_16[18] = {  /* Chun-Li */
++    {  8, 20, { 19, 19, 19, 19 } },  /* Elena: SA I Spinning Beat */
++    { 11, 21, { 20, 20, 20, 20 } },  /* Ken: SA II Shinryuken */
++    { 13, 20, { 20, 20, 20, 20 } },  /* Urien: SA I Tyrant Slaughter */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 12, 29, { 24, 24, 24, 24 } },  /* Sean: Dragon Smash */
 +    { 18, 30, { 18, 18, 18, 18 } },  /* Q: High Speed Barrage */
 +    {  2, 29, { 16, 16, 16, 16 } },  /* Ryu: Hadoken */
 +    {  6, 32, { 18, 18, 18, 25 } },  /* Hugo: Monster Lariat */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_17[4] = {  /* Makoto */
++const CHEAT_MIX_MOVE cheat_mix_set_17[18] = {  /* Makoto */
++    {  3, 21, { 20, 20, 20, 20 } },  /* Yun: SA II Sourai Rengeki */
++    {  7, 21, { 21, 21, 21, 21 } },  /* Ibuki: SA II Yoroi Doshi */
++    { 11, 22, { 21, 21, 21, 21 } },  /* Ken: SA III Shippu Jinraikyaku */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  7, 28, { 16, 16, 16, 16 } },  /* Ibuki: Kazekiri */
 +    { 11, 29, { 16, 16, 16, 16 } },  /* Ken: Hadoken */
 +    {  4, 31, { 17, 17, 17, 17 } },  /* Dudley: Machine Gun Blow */
 +    { 10, 32, { 16, 16, 16, 16 } },  /* Yang: Byakko Soushouda */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_18[4] = {  /* Q */
++const CHEAT_MIX_MOVE cheat_mix_set_18[18] = {  /* Q */
++    {  6, 21, { 23, 23, 23, 23 } },  /* Hugo: SA II Megaton Press */
++    {  8, 22, { 21, 21, 21, 21 } },  /* Elena: SA III Healing */
++    { 14, 20, { 16, 16, 16, 16 } },  /* Gouki: SA I Messatsu Gou Hadou */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  0, 28, { 18, 18, 18, 18 } },  /* Gill: Cyber Lariat */
 +    { 14, 30, { 17, 17, 17, 17 } },  /* Gouki: Gou Shoryuken */
 +    { 19, 29, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. */
 +    {  5, 32, { 24, 24, 24, 26 } },  /* Necro: Rising Cobra */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_19[3] = {  /* Twelve */
++const CHEAT_MIX_MOVE cheat_mix_set_19[18] = {  /* Twelve */
++    {  8, 21, { 20, 20, 20, 20 } },  /* Elena: SA II Brave Dance */
++    { 13, 22, { 22, 22, 22, 22 } },  /* Urien: SA III Aegis Reflector */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    {  0, 29, { 17, 17, 17, 17 } },  /* Gill: Moonsault Knee Drop */
 +    { 11, 29, { 16, 16, 16, 16 } },  /* Ken: Hadoken */
 +    { 14, 33, { 16, 16, 16, 16 } },  /* Gouki: Shakunetsu Hadoken */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
-+const CHEAT_MIX_MOVE cheat_mix_set_20[4] = {  /* Remy */
++const CHEAT_MIX_MOVE cheat_mix_set_20[18] = {  /* Remy */
++    { 14, 21, { 20, 20, 20, 20 } },  /* Gouki: SA II Messatsu Gou Shoryu */
++    {  0, 25, { 22, 22, 22, 22 } },  /* Gill: Seraphic Wing */
++    {  5, 20, { 18, 18, 18, 18 } },  /* Necro: SA I Magnetic Storm */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +    { 12, 29, { 24, 24, 24, 24 } },  /* Sean: Dragon Smash */
 +    {  0, 30, { 16, 16, 16, 16 } },  /* Gill: Pyrokinesis */
 +    {  4, 33, { 22, 22, 22, 22 } },  /* Dudley: Short Swing Blow */
 +    {  7, 30, { 22, 22, 22, 26 } },  /* Ibuki: Hien */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
++    { 255, 0, { 0, 0, 0, 0 } },  /* own move */
 +};
 +
 +const CHEAT_MIX_MOVE* const cheat_mix_set[24] = {
@@ -321,22 +586,23 @@ index ab0ffa1..42f4234 100644
 +    0,
 +    0
 +};
-+const s8 cheat_mix_count[24] = { 4, 6, 4, 5, 6, 5, 6, 7, 5, 4, 5, 3, 5, 4, 8, 0, 4, 4, 4, 3, 4, 0, 0, 0 };
 +
 +const CHEAT_MIX_MOVE* cheat_mix_pick(PLW* wk, s16 k) {
-+    if (k < cheat_mix_count[wk->player_number] && cheat_mix_set[wk->player_number][k].donor != 255) {
-+        return &cheat_mix_set[wk->player_number][k];
++    const CHEAT_MIX_MOVE* set = cheat_mix_set[wk->player_number];
++    if (set != 0 && set[k].donor != 255) {
++        return &set[k];
 +    }
 +    return 0;
 +}
 +
-+/* At the start of an attack: if it is a mixed ground special, borrow the donor's move. */
++/* At the start of an attack: if it is a mixed ground super art or special (slots 20-37, rows 0-17 of
++   asstbl_sa_ground), borrow the donor's move. */
 +void cheat_mix_start(PLW* wk) {
-+    const AS_ROW* base = &asstbl_sa_ground[wk->player_number][8][0];  /* slot 28, the first ground special */
++    const AS_ROW* base = &asstbl_sa_ground[wk->player_number][0][0];  /* slot 20, the first ground super art */
 +    s16 d = (const AS_ROW*)wk->as - base;
 +    const CHEAT_MIX_MOVE* mv;
 +    cheat_mix_end(wk);
-+    if (wk->wu.routine_no[2] < 16 || Bonus_Game_Flag || d < 0 || d >= 40) {
++    if (wk->wu.routine_no[2] < 16 || Bonus_Game_Flag || d < 0 || d >= 18 * 4) {
 +        return;
 +    }
 +    mv = cheat_mix_pick(wk, d >> 2);

@@ -123,7 +123,7 @@ index 2038cb4..ad80037 100644
 +}
 +#pragma section
 diff --git a/src/PLPAT.c b/src/PLPAT.c
-index ab0ffa1..65591a9 100644
+index ab0ffa1..67339f6 100644
 --- a/src/PLPAT.c
 +++ b/src/PLPAT.c
 @@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
@@ -135,31 +135,31 @@ index ab0ffa1..65591a9 100644
      wk->wu.next_z = wk->wu.my_priority;
      wk->running_f = 0;
      wk->py->flag = 0;
-@@ -809,3 +809,263 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+@@ -809,3 +809,308 @@ void hoken_muriyari_chakuchi(PLW* wk) {
          wk->wu.xyz[1].disp.pos = 0;
      }
  }
 +
 +
 +#pragma section CHEAT
-+/* Cheat (mixed specials): each special move of a fighter is another character's special. When a
-+   ground special starts, the fighter borrows the donor's tables (cheat_mix_tables, CHARMOVE.c):
++/* Cheat (mixed specials): each special move and super art of a fighter is another character's.
++   When a ground special or super art starts, the fighter borrows the donor's tables (cheat_mix_tables, CHARMOVE.c):
 +   its animation, hit boxes, attacks, movement and sounds, in the fighter's own colours. wk->as is
 +   pointed at the donor's row for the same strength, routine_no[2] is set to the donor's routine,
 +   and Player_attack runs the donor's attack code (plxx_extra_attack_table[donor]) until the
 +   fighter leaves the attack state or starts a new attack; then the tables go back
-+   (cheat_mix_restore, cheat_mix_end). Supers, air specials and normals are the fighter's
-+   own; in a bonus stage nothing is mixed. The loadout is drawn at random for each new game (cheat_mix_pick). */
++   (cheat_mix_restore, cheat_mix_end). Air specials, air super arts and normals are the
++   fighter's own; in a bonus stage nothing is mixed. The super art gauge is the fighter's own. The loadout is drawn at random for each new game (cheat_mix_pick). */
 +typedef struct { u8 donor; u8 slot; u8 rno[4]; } CHEAT_MIX_MOVE;
 +void cheat_mix_tables(WORK* wk, s16 cs);
 +void cheat_mix_end(PLW* wk);
 +s32 random_16_com(void);
 +
-+/* Random loadouts: each special input of a character has a role (cheat_mix_roles, -1 = its own
-+   move), and draws a move for that role from the pools below: anti-air, projectile, rush, other.
-+   No donor twice and never the fighter's own character. Command throws, supers and air-only moves
-+   are left out of the pools. Characters without roles keep their own
-+   moves. */
++/* Random loadouts: each ground super art and special input of a character has a role
++   (cheat_mix_roles, -1 = its own move), and draws a move for that role from the pools below:
++   anti-air, projectile, rush, other, super art. No donor twice and never the fighter's own
++   character. Command throws, air-only moves, and super arts that throw or start a lasting mode
++   are not in the pools. */
 +const CHEAT_MIX_MOVE cheat_mix_aa[16] = {
 +    {  0, 31, { 19, 19, 19, 19 } },  /* Gill: Psycho Headbutt */
 +    {  2, 28, { 17, 17, 17, 17 } },  /* Ryu: Shoryuken */
@@ -178,7 +178,6 @@ index ab0ffa1..65591a9 100644
 +    {  5, 29, { 17, 17, 17, 17 } },  /* Necro: Denji Blast */
 +    {  9, 28, { 17, 17, 17, 17 } },  /* Oro: Oni Yanma */
 +};
-+
 +const CHEAT_MIX_MOVE cheat_mix_proj[12] = {
 +    {  0, 30, { 16, 16, 16, 16 } },  /* Gill: Pyrokinesis */
 +    { 19, 29, { 19, 19, 19, 19 } },  /* Twelve: N.D.L. */
@@ -193,7 +192,6 @@ index ab0ffa1..65591a9 100644
 +    { 20, 30, { 16, 16, 16, 16 } },  /* Remy: Light of Virtue (low) */
 +    {  9, 30, { 16, 16, 16, 16 } },  /* Oro: Nichirin Shou */
 +};
-+
 +const CHEAT_MIX_MOVE cheat_mix_rush[23] = {
 +    {  0, 28, { 18, 18, 18, 18 } },  /* Gill: Cyber Lariat */
 +    {  2, 30, { 18, 18, 18, 18 } },  /* Ryu: Tatsumaki Senpukyaku */
@@ -219,7 +217,6 @@ index ab0ffa1..65591a9 100644
 +    {  7, 32, { 20, 20, 20, 20 } },  /* Ibuki: Tsumuji */
 +    {  3, 32, { 18, 18, 18, 18 } },  /* Yun: Zesshou Hohou */
 +};
-+
 +const CHEAT_MIX_MOVE cheat_mix_odd[26] = {
 +    {  0, 29, { 17, 17, 17, 17 } },  /* Gill: Moonsault Knee Drop */
 +    { 19, 28, { 16, 16, 16, 16 } },  /* Twelve: A.X.E. */
@@ -248,37 +245,84 @@ index ab0ffa1..65591a9 100644
 +    {  1, 30, { 16, 16, 16, 16 } },  /* Alex: Flash Chop */
 +    {  9, 31, { 24, 24, 24, 25 } },  /* Oro: Jinchuu Watari */
 +};
-+
++const CHEAT_MIX_MOVE cheat_mix_supers[46] = {
++    {  0, 24, { 20, 20, 20, 20 } },  /* Gill: Meteor Strike */
++    {  0, 25, { 22, 22, 22, 22 } },  /* Gill: Seraphic Wing */
++    {  1, 21, { 20, 20, 20, 20 } },  /* Alex: SA II Boomerang Raid */
++    {  1, 22, { 21, 21, 21, 21 } },  /* Alex: SA III Stun Gun Headbutt */
++    {  2, 20, { 19, 19, 19, 19 } },  /* Ryu: SA I Shinkuu Hadoken */
++    {  2, 21, { 21, 21, 21, 21 } },  /* Ryu: SA III Denjin Hadoken */
++    {  2, 22, { 20, 20, 20, 20 } },  /* Ryu: SA II Shin Shoryuken */
++    {  3, 21, { 20, 20, 20, 20 } },  /* Yun: SA II Sourai Rengeki */
++    {  3, 22, { 21, 21, 21, 21 } },  /* Yun: SA I You Hou */
++    {  4, 20, { 19, 19, 19, 19 } },  /* Dudley: SA I Rocket Uppercut */
++    {  4, 21, { 20, 20, 20, 20 } },  /* Dudley: SA II Rolling Thunder */
++    {  4, 22, { 21, 21, 21, 21 } },  /* Dudley: SA III Corkscrew Blow */
++    {  5, 20, { 18, 18, 18, 18 } },  /* Necro: SA I Magnetic Storm */
++    {  5, 21, { 20, 20, 20, 20 } },  /* Necro: SA III Electric Snake */
++    {  6, 21, { 23, 23, 23, 23 } },  /* Hugo: SA II Megaton Press */
++    {  7, 20, { 19, 19, 19, 19 } },  /* Ibuki: SA III Yami Shigure */
++    {  7, 21, { 21, 21, 21, 21 } },  /* Ibuki: SA II Yoroi Doshi */
++    {  8, 20, { 19, 19, 19, 19 } },  /* Elena: SA I Spinning Beat */
++    {  8, 21, { 20, 20, 20, 20 } },  /* Elena: SA II Brave Dance */
++    {  8, 22, { 21, 21, 21, 21 } },  /* Elena: SA III Healing */
++    {  9, 21, { 21, 21, 21, 21 } },  /* Oro: SA II Yagyou Dama */
++    { 10, 21, { 20, 20, 20, 20 } },  /* Yang: SA I Raishin Mahhaken */
++    { 10, 22, { 21, 21, 21, 21 } },  /* Yang: SA II Tenshin Senkyuutai */
++    { 11, 20, { 19, 19, 19, 19 } },  /* Ken: SA I Shoryu Reppa */
++    { 11, 21, { 20, 20, 20, 20 } },  /* Ken: SA II Shinryuken */
++    { 11, 22, { 21, 21, 21, 21 } },  /* Ken: SA III Shippu Jinraikyaku */
++    { 12, 20, { 16, 16, 16, 16 } },  /* Sean: SA I Hadou Burst */
++    { 12, 21, { 17, 17, 17, 17 } },  /* Sean: SA II Shoryu Cannon */
++    { 12, 22, { 18, 18, 18, 18 } },  /* Sean: SA III Hyper Tornado */
++    { 13, 20, { 20, 20, 20, 20 } },  /* Urien: SA I Tyrant Slaughter */
++    { 13, 21, { 21, 21, 21, 21 } },  /* Urien: SA II Temporal Thunder */
++    { 13, 22, { 22, 22, 22, 22 } },  /* Urien: SA III Aegis Reflector */
++    { 14, 20, { 16, 16, 16, 16 } },  /* Gouki: SA I Messatsu Gou Hadou */
++    { 14, 21, { 20, 20, 20, 20 } },  /* Gouki: SA II Messatsu Gou Shoryu */
++    { 14, 22, { 17, 17, 17, 17 } },  /* Gouki: SA III Messatsu Gou Rasen */
++    { 16, 20, { 18, 18, 18, 18 } },  /* Chun-Li: SA I Kikoushou */
++    { 16, 21, { 20, 20, 20, 20 } },  /* Chun-Li: SA II Houyoku Sen */
++    { 16, 22, { 22, 22, 22, 22 } },  /* Chun-Li: SA III Tensei Ranka */
++    { 17, 20, { 17, 17, 17, 17 } },  /* Makoto: SA II Abare Tosanami */
++    { 17, 22, { 18, 18, 18, 18 } },  /* Makoto: SA I Seichuusen Godanzuki */
++    { 18, 20, { 20, 20, 20, 20 } },  /* Q: SA I Critical Combo Attack */
++    { 18, 21, { 21, 21, 21, 21 } },  /* Q: SA II Deadly Double Combination */
++    { 19, 20, { 20, 20, 20, 20 } },  /* Twelve: SA I X.N.D.L. */
++    { 20, 20, { 16, 16, 16, 16 } },  /* Remy: SA I Light of Justice */
++    { 20, 21, { 20, 20, 20, 20 } },  /* Remy: SA III Blue Nocturne */
++    { 20, 22, { 17, 17, 17, 17 } },  /* Remy: SA II Supreme Rising Rage Flash */
++};
 +typedef struct { const CHEAT_MIX_MOVE* m; s16 n; } CHEAT_MIX_POOL;
-+const CHEAT_MIX_POOL cheat_mix_pools[4] = {
-+    { cheat_mix_aa, 16 }, { cheat_mix_proj, 12 }, { cheat_mix_rush, 23 }, { cheat_mix_odd, 26 } };
++const CHEAT_MIX_POOL cheat_mix_pools[5] = {
++    { cheat_mix_aa, 16 }, { cheat_mix_proj, 12 }, { cheat_mix_rush, 23 }, { cheat_mix_odd, 26 }, { cheat_mix_supers, 46 } };
 +
-+/* Per character, per special slot from 28: the role, or -1. */
-+const s8 cheat_mix_roles[24][10] = {
-+    { 2, 3, 1, 0, -1, -1, -1, -1, -1, -1 },  /* Gill */
-+    { 0, 3, 1, 2, 2, 3, -1, -1, -1, -1 },  /* Alex */
-+    { 0, 1, 2, 3, -1, -1, -1, -1, -1, -1 },  /* Ryu */
-+    { 3, 2, 1, 0, 3, -1, -1, -1, -1, -1 },  /* Yun */
-+    { 0, 3, 3, 2, 2, 1, -1, -1, -1, -1 },  /* Dudley */
-+    { 3, 0, 2, 1, 3, -1, -1, -1, -1, -1 },  /* Necro */
-+    { 3, 3, 0, 1, 2, 3, -1, -1, -1, -1 },  /* Hugo */
-+    { 0, 3, 2, 3, 2, 1, 3, -1, -1, -1 },  /* Ibuki */
-+    { 0, 2, 3, 1, 2, -1, -1, -1, -1, -1 },  /* Elena */
-+    { 0, 3, 1, 2, -1, -1, -1, -1, -1, -1 },  /* Oro */
-+    { 3, 0, 2, 3, 1, -1, -1, -1, -1, -1 },  /* Yang */
-+    { 0, 1, 2, -1, -1, -1, -1, -1, -1, -1 },  /* Ken */
-+    { 2, 0, 3, 1, 2, -1, -1, -1, -1, -1 },  /* Sean */
-+    { 2, 0, 1, 3, -1, -1, -1, -1, -1, -1 },  /* Urien */
-+    { -1, -1, 0, 1, 2, 3, -1, 3, -1, -1 },  /* Gouki */
-+    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
-+    { 0, 3, 1, 2, -1, -1, -1, -1, -1, -1 },  /* Chun-Li */
-+    { 0, 1, 2, 3, -1, -1, -1, -1, -1, -1 },  /* Makoto */
-+    { 2, 0, 1, 3, -1, -1, -1, -1, -1, -1 },  /* Q */
-+    { 3, 1, 1, -1, -1, -1, -1, -1, -1, -1 },  /* Twelve */
-+    { 0, 1, 3, 2, -1, -1, -1, -1, -1, -1 },  /* Remy */
-+    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
-+    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
-+    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++/* Per character, per slot 20-37: the pool, or -1. */
++const s8 cheat_mix_roles[24][18] = {
++    { -1, -1, -1, -1, 4, 4, -1, -1, 2, 3, 1, 0, -1, -1, -1, -1, -1, -1 },  /* Gill */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 3, 1, 2, 2, 3, -1, -1, -1, -1 },  /* Alex */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, -1, -1, -1, -1, -1 },  /* Ryu */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 3, 2, 1, 0, 3, -1, -1, -1, -1, -1 },  /* Yun */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 3, 3, 2, 2, 1, -1, -1, -1, -1 },  /* Dudley */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 3, 0, 2, 1, 3, -1, -1, -1, -1, -1 },  /* Necro */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 3, 3, 0, 1, 2, 3, -1, -1, -1, -1 },  /* Hugo */
++    { 4, 4, -1, -1, -1, -1, -1, -1, 0, 3, 2, 3, 2, 1, 3, -1, -1, -1 },  /* Ibuki */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 2, 3, 1, 2, -1, -1, -1, -1, -1 },  /* Elena */
++    { 4, 4, 4, -1, 4, -1, -1, -1, 0, 3, 1, 2, -1, -1, -1, -1, -1, -1 },  /* Oro */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 3, 0, 2, 3, 1, -1, -1, -1, -1, -1 },  /* Yang */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, -1, -1, -1, -1, -1, -1, -1 },  /* Ken */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 2, 0, 3, 1, 2, -1, -1, -1, -1, -1 },  /* Sean */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 2, 0, 1, 3, -1, -1, -1, -1, -1, -1 },  /* Urien */
++    { 4, 4, 4, -1, -1, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, 3, -1, -1 },  /* Gouki */
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 3, 1, 2, -1, -1, -1, -1, -1, -1 },  /* Chun-Li */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, -1, -1, -1, -1, -1 },  /* Makoto */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 2, 0, 1, 3, -1, -1, -1, -1, -1, -1 },  /* Q */
++    { 4, 4, -1, -1, -1, -1, -1, -1, 3, 1, 1, -1, -1, -1, -1, -1, -1, -1 },  /* Twelve */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 3, 2, -1, -1, -1, -1, -1, -1 },  /* Remy */
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
 +};
 +
 +/* The seed of a side's loadout: unused_flag_a (player 1 side) and unused_flag_b (player 2 side),
@@ -302,10 +346,10 @@ index ab0ffa1..65591a9 100644
 +    const CHEAT_MIX_POOL* pl;
 +    u32 x;
 +    u32 used = 1 << wk->player_number;
-+    s16 i;
 +    s16 t;
++    s16 i;
 +    s16 n;
-+    if (k >= 10 || roles[k] < 0) {
++    if (roles[k] < 0) {
 +        return 0;
 +    }
 +    if ((wk->wu.id ? unused_flag_b : unused_flag_a) == 0) {
@@ -333,13 +377,14 @@ index ab0ffa1..65591a9 100644
 +    return 0;
 +}
 +
-+/* At the start of an attack: if it is a mixed ground special, borrow the donor's move. */
++/* At the start of an attack: if it is a mixed ground super art or special (slots 20-37, rows 0-17 of
++   asstbl_sa_ground), borrow the donor's move. */
 +void cheat_mix_start(PLW* wk) {
-+    const AS_ROW* base = &asstbl_sa_ground[wk->player_number][8][0];  /* slot 28, the first ground special */
++    const AS_ROW* base = &asstbl_sa_ground[wk->player_number][0][0];  /* slot 20, the first ground super art */
 +    s16 d = (const AS_ROW*)wk->as - base;
 +    const CHEAT_MIX_MOVE* mv;
 +    cheat_mix_end(wk);
-+    if (wk->wu.routine_no[2] < 16 || Bonus_Game_Flag || d < 0 || d >= 40) {
++    if (wk->wu.routine_no[2] < 16 || Bonus_Game_Flag || d < 0 || d >= 18 * 4) {
 +        return;
 +    }
 +    mv = cheat_mix_pick(wk, d >> 2);
