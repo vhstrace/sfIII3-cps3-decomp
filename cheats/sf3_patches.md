@@ -2744,18 +2744,20 @@ that held the addresses of `set_char_move_init`, `Player_move` and `Player_attac
 Tags: `demo-ready` `play-start` `video-ready` `interesting`
 
 **Mechanism:** `check_special_attack` (`src/PLS03.c`) checks the command slots 28-37 of the fighter's
-`player_cmd` entry (`data/cmd_data.c`). On a match it sets
+`player_cmd` entry (`data/cmd_data.c`), and the super art check does the same for slots 20-27. On a
+match it sets
 `wk->as = &asstbl_sa_ground[pn][i - 20][j].as` (`j` is the strength, 3 = EX) and calls
 `hissatsu_setup_union(wk, wk->cp->waza_r[i][j])`, which puts the fighter in `PLAYER_ATTACK`
 (`routine_no[1]` 4) with the move's routine in `routine_no[2]`. `Player_attack` (`src/PLPAT.c`) then runs
 `plxx_extra_attack_table[wk->player_number](wk)` for `routine_no[2]` 16 and up, and that routine plays
 animations from the fighter's own tables (set by `set_char_base_data` from `char_init_data[charset_id]`).
 
-The cheat gives each input a donor move from another character: a table of `{donor, slot, rno[4]}` per
-character, in slot order (`cheat_mix_set`, `cheat_mix_pick`). Hooks:
+The cheat gives each ground super art and special input a donor move from another character: a table
+of `{donor, slot, rno[4]}` per character for slots 20-37 (`cheat_mix_set`, `cheat_mix_pick`). Hooks:
 
 - `Player_attack` (renamed `Player_attack_orig`, the copy is the same apart from two lines): on the
-  first frame of a special (`RN3_START`), `cheat_mix_start` finds the slot from `wk->as`, borrows the
+  first frame of a special or super art (`RN3_START`), `cheat_mix_start` finds the slot from `wk->as`
+  (rows 0-17 of `asstbl_sa_ground`), borrows the
   donor's tables with `cheat_mix_tables(&wk->wu, plid_data[donor])` (all of `set_char_base_data`'s tables
   except the fighter's own colours, priority, sprite group and Z position), points `wk->as` at the donor's
   `asstbl_sa_ground` row and sets `routine_no[2]` to the donor's routine. `pt_free[1]` (1 = borrowed) and
@@ -2772,54 +2774,78 @@ Projectiles work as they are: `effect_13_init` takes its data from the donor's s
 
 The loadouts (input → move):
 
-- Gill: Cyber Lariat → Ryu Tatsumaki; Moonsault Knee Drop → Twelve A.X.E.; Pyrokinesis → Gouki Gou
-  Hadoken; Psycho Headbutt → Ken Shoryuken.
-- Alex: Air Knee Smash → Ryu Shoryuken; Power Bomb → Dudley Ducking; Flash Chop → Twelve N.D.L.; Air
-  Stampede → Ken Tatsumaki; Slash Elbow → Necro Tornado Hook; Spiral DDT → Sean Zenten.
-- Ryu: Shoryuken → Remy Rising Rage Flash; Hadoken → Chun-Li Kikouken; Tatsumaki → Ibuki Hien; Joudan →
-  Dudley Cross Counter.
-- Yun: Zenpou Tenshin → Elena Mallet Smash; Tetsuzan Kou → Necro Flying Viper; Kobokushi → Remy Light
-  of Virtue (low); Nishoukyaku → Gouki Gou Shoryuken; Zesshou Hohou → Yang Tourou Zan.
-- Dudley: Jet Upper → Yun Nishoukyaku; Punch and Cross → Ibuki Raida; Cross Counter → Elena Lynx Tail;
-  Machine Gun Blow → Urien Chariot Tackle; Ducking → Sean Tackle; Short Swing Blow → Remy Light of
-  Virtue (high).
-- Necro: Snake Fang → Yun Kobokushi; Denji Blast → Dudley Jet Upper; Tornado Hook → Elena Rhino Horn;
-  Flying Viper → Oro Nichirin Shou; Rising Cobra → Makoto Oroshi.
-- Hugo: Moonsault Press → Ibuki Kasumi Gake; Meat Squasher → Urien Dangerous Headbutt; Shootdown
-  Backbreaker → Makoto Fukiage; Giant Palm Bomber → Gill Pyrokinesis; Monster Lariat → Q Dashing Head
-  Attack; Ultra Throw → Chun-Li Hazan Shuu.
-- Ibuki: Kazekiri → Elena Scratch Wheel; Raida → Oro Jinchuu Watari; Hien → Ryu Joudan; Tsuiji Goe →
-  Dudley Cross Counter; Tsumuji → Sean Tornado; Kubiori → Urien Metallic Sphere; Kasumi Gake → Necro
-  Snake Fang.
-- Elena: Scratch Wheel → Yang Kaihou; Rhino Horn → Q Dashing Leg Attack; Mallet Smash → Ibuki Tsuiji
-  Goe; Lynx Tail → Twelve N.D.L. (kick); Spin Scythe → Alex Slash Elbow.
-- Oro: Oni Yanma → Chun-Li Spinning Bird Kick; Niou Riki → Hugo Giant Palm Bomber; Nichirin Shou → Remy
-  Light of Virtue (low); Jinchuu Watari → Yang Senkyuutai.
-- Yang: Zenpou Tenshin → Yun Tetsuzan Kou; Kaihou → Alex Air Knee Smash; Tourou Zan → Elena Spin
-  Scythe; Senkyuutai → Sean Ryuubi Kyaku; Byakko Soushouda → Oro Nichirin Shou.
-- Ken: Shoryuken → Elena Scratch Wheel; Hadoken → Gouki Shakunetsu Hadoken; Tatsumaki → Makoto Hayate.
-- Sean: Sean Tackle → Remy Cold Blue Kick; Dragon Smash → Necro Denji Blast; Ryuubi Kyaku → Urien
-  Violence Knee Drop; Zenten → Ryu Hadoken; Tornado → Gouki Tatsumaki.
-- Urien: Chariot Tackle → Ibuki Tsumuji; Violence Knee Drop → Oro Oni Yanma; Metallic Sphere → Chun-Li
-  Kikouken; Dangerous Headbutt → Necro Rising Cobra.
-- Gouki: Gou Shoryuken → Gill Psycho Headbutt; Gou Hadoken → Urien Metallic Sphere; Tatsumaki → Yun
-  Zesshou Hohou; Shakunetsu Hadoken → Dudley Short Swing Blow; Hyakkishuu → Alex Flash Chop. Ashura
-  Senkuu and slot 34 stay his own.
-- Chun-Li: Spinning Bird Kick → Sean Dragon Smash; Hyakuretsu Kyaku → Q High Speed Barrage; Kikouken →
-  Ryu Hadoken; Hazan Shuu → Hugo Monster Lariat.
-- Makoto: Fukiage → Ibuki Kazekiri; Oroshi → Ken Hadoken; Hayate → Dudley Machine Gun Blow; Karakusa →
-  Yang Byakko Soushouda.
-- Q: Dashing Head Attack → Gill Cyber Lariat; Dashing Leg Attack → Gouki Gou Shoryuken; High Speed
-  Barrage → Twelve N.D.L.; Capture and Deadly Blow → Necro Rising Cobra. His move for while his super
-  art is active stays his own.
-- Twelve: A.X.E. → Gill Moonsault Knee Drop; N.D.L. → Ken Hadoken; N.D.L. (kick) → Gouki Shakunetsu
-  Hadoken.
-- Remy: Rising Rage Flash → Sean Dragon Smash; Light of Virtue (high) → Gill Pyrokinesis; Light of
-  Virtue (low) → Dudley Short Swing Blow; Cold Blue Kick → Ibuki Hien.
+- Gill: Meteor Strike → Sean SA I Hadou Burst; Seraphic Wing → Urien SA II Temporal Thunder; Cyber Lariat →
+  Ryu Tatsumaki Senpukyaku; Moonsault Knee Drop → Twelve A.X.E.; Pyrokinesis → Gouki Gou Hadoken; Psycho
+  Headbutt → Ken Shoryuken.
+- Alex: SA I Hyper Bomb → Urien SA I Tyrant Slaughter; SA II Boomerang Raid → Gouki SA II Messatsu Gou Shoryu;
+  SA III Stun Gun Headbutt → Chun-Li SA III Tensei Ranka; Air Knee Smash → Ryu Shoryuken; Power Bomb → Dudley
+  Ducking; Flash Chop → Twelve N.D.L.; Air Stampede → Ken Tatsumaki Senpukyaku; Slash Elbow → Necro Tornado
+  Hook; Spiral DDT → Sean Zenten (roll).
+- Ryu: SA I Shinkuu Hadoken → Makoto SA II Abare Tosanami; SA III Denjin Hadoken → Q SA I Critical Combo
+  Attack; SA II Shin Shoryuken → Remy SA I Light of Justice; Shoryuken → Remy Rising Rage Flash; Hadoken →
+  Chun-Li Kikouken; Tatsumaki Senpukyaku → Ibuki Hien; Joudan Sokutou Geri → Dudley Cross Counter.
+- Yun: SA III Genei Jin → Remy SA III Blue Nocturne; SA II Sourai Rengeki → Gill Seraphic Wing; SA I You Hou →
+  Ryu SA II Shin Shoryuken; Zenpou Tenshin → Elena Mallet Smash; Tetsuzan Kou → Necro Flying Viper; Kobokushi
+  → Remy Light of Virtue (low); Nishoukyaku → Gouki Gou Shoryuken; Zesshou Hohou → Yang Tourou Zan.
+- Dudley: SA I Rocket Uppercut → Ryu SA III Denjin Hadoken; SA II Rolling Thunder → Ibuki SA III Yami Shigure;
+  SA III Corkscrew Blow → Oro SA II Yagyou Dama; Jet Upper → Yun Nishoukyaku; Punch and Cross → Ibuki Raida;
+  Cross Counter → Elena Lynx Tail; Machine Gun Blow → Urien Chariot Tackle; Ducking → Sean Tackle; Short Swing
+  Blow → Remy Light of Virtue (high).
+- Necro: SA I Magnetic Storm → Dudley SA III Corkscrew Blow; SA III Electric Snake → Yang SA I Raishin
+  Mahhaken; SA II Slam Dance → Ken SA III Shippu Jinraikyaku; Snake Fang → Yun Kobokushi; Denji Blast → Dudley
+  Jet Upper; Tornado Hook → Elena Rhino Horn; Flying Viper → Oro Nichirin Shou; Rising Cobra → Makoto Oroshi.
+- Hugo: SA I Gigas Breaker → Elena SA II Brave Dance; SA II Megaton Press → Sean SA II Shoryu Cannon; SA III
+  Hammer Frenzy → Gouki SA I Messatsu Gou Hadou; Moonsault Press → Ibuki Kasumi Gake; Meat Squasher → Urien
+  Dangerous Headbutt; Shootdown Backbreaker → Makoto Fukiage; Giant Palm Bomber → Gill Pyrokinesis; Monster
+  Lariat → Q Dashing Head Attack; Ultra Throw → Chun-Li Hazan Shuu.
+- Ibuki: SA III Yami Shigure → Sean SA III Hyper Tornado; SA II Yoroi Doshi → Gouki SA III Messatsu Gou Rasen;
+  Kazekiri → Elena Scratch Wheel; Raida → Oro Jinchuu Watari; Hien → Ryu Joudan Sokutou Geri; Tsuiji Goe →
+  Dudley Cross Counter; Tsumuji → Sean Tornado; Kubiori → Urien Metallic Sphere; Kasumi Gake → Necro Snake
+  Fang.
+- Elena: SA I Spinning Beat → Chun-Li SA II Houyoku Sen; SA II Brave Dance → Remy SA II Supreme Rising Rage
+  Flash; SA III Healing → Ryu SA I Shinkuu Hadoken; Scratch Wheel → Yang Kaihou; Rhino Horn → Q Dashing Leg
+  Attack; Mallet Smash → Ibuki Tsuiji Goe; Lynx Tail → Twelve N.D.L. (kick); Spin Scythe → Alex Slash Elbow.
+- Oro: SA III Tengu Stone → Makoto SA I Seichuusen Godanzuki; SA II Yagyou Dama → Gill Meteor Strike; SA I
+  Kishin Riki → Yun SA II Sourai Rengeki; SA II Yagyou Dama, two-punch version → Necro SA III Electric Snake;
+  Oni Yanma → Chun-Li Spinning Bird Kick; Niou Riki → Hugo Giant Palm Bomber; Nichirin Shou → Remy Light of
+  Virtue (low); Jinchuu Watari → Yang Senkyuutai.
+- Yang: SA III Sei-ei Enbu → Alex SA II Boomerang Raid; SA I Raishin Mahhaken → Dudley SA I Rocket Uppercut;
+  SA II Tenshin Senkyuutai → Elena SA III Healing; Zenpou Tenshin → Yun Tetsuzan Kou; Kaihou → Alex Air Knee
+  Smash; Tourou Zan → Elena Spin Scythe; Senkyuutai → Sean Ryuubi Kyaku; Byakko Soushouda → Oro Nichirin Shou.
+- Ken: SA I Shoryu Reppa → Necro SA I Magnetic Storm; SA II Shinryuken → Yang SA II Tenshin Senkyuutai; SA III
+  Shippu Jinraikyaku → Urien SA III Aegis Reflector; Shoryuken → Elena Scratch Wheel; Hadoken → Gouki
+  Shakunetsu Hadoken; Tatsumaki Senpukyaku → Makoto Hayate.
+- Sean: SA I Hadou Burst → Ken SA I Shoryu Reppa; SA II Shoryu Cannon → Chun-Li SA I Kikoushou; SA III Hyper
+  Tornado → Q SA II Deadly Double Combination; Sean Tackle → Remy Cold Blue Kick; Dragon Smash → Necro Denji
+  Blast; Ryuubi Kyaku → Urien Violence Knee Drop; Zenten (roll) → Ryu Hadoken; Tornado → Gouki Tatsumaki
+  Zankuukyaku.
+- Urien: SA I Tyrant Slaughter → Twelve SA I X.N.D.L.; SA II Temporal Thunder → Alex SA III Stun Gun Headbutt;
+  SA III Aegis Reflector → Yun SA I You Hou; Chariot Tackle → Ibuki Tsumuji; Violence Knee Drop → Oro Oni
+  Yanma; Metallic Sphere → Chun-Li Kikouken; Dangerous Headbutt → Necro Rising Cobra.
+- Gouki: SA I Messatsu Gou Hadou → Dudley SA II Rolling Thunder; SA II Messatsu Gou Shoryu → Hugo SA II
+  Megaton Press; SA III Messatsu Gou Rasen → Ibuki SA II Yoroi Doshi; Gou Shoryuken → Gill Psycho Headbutt;
+  Gou Hadoken → Urien Metallic Sphere; Tatsumaki Zankuukyaku → Yun Zesshou Hohou; Shakunetsu Hadoken → Dudley
+  Short Swing Blow; Hyakkishuu → Alex Flash Chop.
+- Chun-Li: SA I Kikoushou → Elena SA I Spinning Beat; SA II Houyoku Sen → Ken SA II Shinryuken; SA III Tensei
+  Ranka → Urien SA I Tyrant Slaughter; Spinning Bird Kick → Sean Dragon Smash; Hyakuretsu Kyaku → Q High Speed
+  Barrage; Kikouken → Ryu Hadoken; Hazan Shuu → Hugo Monster Lariat.
+- Makoto: SA II Abare Tosanami → Yun SA II Sourai Rengeki; SA III Tanden Renki → Ibuki SA II Yoroi Doshi; SA I
+  Seichuusen Godanzuki → Ken SA III Shippu Jinraikyaku; Fukiage → Ibuki Kazekiri; Oroshi → Ken Hadoken; Hayate
+  → Dudley Machine Gun Blow; Karakusa → Yang Byakko Soushouda.
+- Q: SA I Critical Combo Attack → Hugo SA II Megaton Press; SA II Deadly Double Combination → Elena SA III
+  Healing; SA III Total Destruction → Gouki SA I Messatsu Gou Hadou; Dashing Head Attack → Gill Cyber Lariat;
+  Dashing Leg Attack → Gouki Gou Shoryuken; High Speed Barrage → Twelve N.D.L.; Capture and Deadly Blow →
+  Necro Rising Cobra.
+- Twelve: SA I X.N.D.L. → Elena SA II Brave Dance; SA III X.C.O.P.Y. → Urien SA III Aegis Reflector; A.X.E. →
+  Gill Moonsault Knee Drop; N.D.L. → Ken Hadoken; N.D.L. (kick) → Gouki Shakunetsu Hadoken.
+- Remy: SA I Light of Justice → Gouki SA II Messatsu Gou Shoryu; SA III Blue Nocturne → Gill Seraphic Wing; SA
+  II Supreme Rising Rage Flash → Necro SA I Magnetic Storm; Rising Rage Flash → Sean Dragon Smash; Light of
+  Virtue (high) → Gill Pyrokinesis; Light of Virtue (low) → Dudley Short Swing Blow; Cold Blue Kick → Ibuki
+  Hien.
 
-Each move was picked for its job (anti-air, projectile, rush, other) from the pools of "Every fighter's
-special moves are random other fighters' special moves (a new set each game)", with no donor twice for
-one fighter. Grew out of the prototype "Ryu does Ibuki's Hien" (not kept).
+Each move was picked for its job (anti-air, projectile, rush, other, super art) from the pools of
+"Every fighter's special moves are random other fighters' special moves (a new set each game)", with no
+donor twice for one fighter. Super arts were added on 2026-12-06 (02:27). Grew out of the prototype "Ryu does Ibuki's Hien" (not kept).
 
 **Evidence:** `check_special_attack`, `hissatsu_setup_union` (`src/PLS03.c`), `Player_attack`
 (`src/PLPAT.c`), `set_char_base_data`, `set_char_move_init` (`src/CHARMOVE.c`), `Player_move`
@@ -2834,8 +2860,14 @@ from `data/cmd_data.c`, so each donor routine number is the one in the donor's c
 
 - Tested by the user in MAME (2026-12-06): everything tried worked, including Gill's Pyrokinesis on
   Hugo and Remy and Dudley's Cross Counter (also when it catches a hit). Not every move was tried.
-- Only ground specials (slots 28-37) change. Super arts, air specials and normal moves are the
-  fighter's own. Command throws are never given out (they are replaced on Alex, Hugo and Q).
+  Tested again with the super arts mixed (2026-12-06): worked well.
+- Ground specials and ground super arts (slots 20-37) change. Air specials, air super arts and normal
+  moves are the fighter's own. The super art gauge (its length and stocks) is the one for the super art
+  the player picked, not the donor's.
+- Command throws, and super arts that throw or start a lasting mode, are never given out: Alex SA I
+  Hyper Bomb, Yun SA III Genei Jin, Necro SA II Slam Dance, Hugo SA I Gigas Breaker and SA III Hammer
+  Frenzy, Oro SA III Tengu Stone and SA I Kishin Riki, Yang SA III Sei-ei Enbu, Makoto SA III Tanden
+  Renki, Q SA III Total Destruction, Twelve SA III X.C.O.P.Y. (These inputs are still replaced.)
 - The input of each move stays the fighter's own (Ryu's 236+P does Chun-Li's Kikouken).
 - The donor's move plays in the fighter's colours, so it can look off (Ibuki's Hien on Ryu did).
 - Gill has no EX moves: his EX rows in `asstbl_sa_ground` copy the heavy ones. An EX input on a Gill
@@ -2860,11 +2892,12 @@ Tags: `demo-ready` `play-start` `video-ready` `interesting`
 (a fixed set)" (the `Player_attack`, `Player_move` and `set_char_move_init` hooks), with a random
 `cheat_mix_pick`:
 
-- Each special input of each fighter has a role (`cheat_mix_roles[24][10]`, -1 = the fighter's own
-  move): 0 anti-air (16 moves), 1 projectile (12), 2 rush (23), 3 other (26).
+- Each ground super art and special input of each fighter (slots 20-37) has a role
+  (`cheat_mix_roles[24][18]`, -1 = the fighter's own move): 0 anti-air (16 moves), 1 projectile (12),
+  2 rush (23), 3 other (26), 4 super art (46).
 - `cheat_mix_pick(wk, k)` runs an LCG (`x = x * 1103515245 + 12345`) from the side's seed for slots
   0 to k, takes `(x >> 16) % n` in that role's pool, and steps past donors already used (the fighter's
-  own character first), so no donor comes twice.
+  own character first), so no donor comes twice (super arts and specials together).
 - The seed for each side is in `unused_flag_a` and `unused_flag_b` (s8 globals the game only clears in
   `mode_init`). `Sel_PL_3rd` (`src/sel_pl.c`) is renamed `Sel_PL_3rd_orig`; the hook calls it and, when
   the player confirms a character (`SP_No[ID][0]` moves on) and `Continue_Coin[ID] == 0` (a new game, not
@@ -2882,9 +2915,160 @@ So the moves change each new game (and after a reset), and a continue keeps them
 
 - Tested by the user in MAME (2026-12-06): new moves after each reset, the same moves after a
   continue, no problems seen. Not every move was drawn.
-- The pools leave out command throws, super arts and air-only moves. Gouki's Ashura Senkuu (and slot
-  34) and Q's move for while his super art is active stay their own.
+- Tested again by the user in MAME with the super arts mixed (2026-12-06): works well.
+- The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
+  mode (listed in the fixed-set entry). Gouki's Ashura Senkuu (and slot 34) and Q's move for while his
+  super art is active stay their own.
+- The seed is one byte, so each fighter has at most 255 different loadouts.
 - A role only says what kind of move it is, not the input: any 236+P can become a Shoryuken.
 - Both sides draw separately, so a mirror match gets two different sets.
 - The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit).
 - ROM set built (2026-12-06): `sf3_ggpatch/mixed-specials-random/sfiii3nr1.zip`, not on Batocera yet.
+
+## Every fighter's special moves are random moves of any fighter, with no balancing (a new set each game)
+
+**Source diff:** `patches/mixed-specials-chaos-random.diff`
+**BPS:** `sf3_ggpatch/mixed-specials-chaos-random/` (simm1.0-.3)
+**Changes:** 3599 bytes. 2366 in the cheat area (06700000-06700DE4: the hooks, `cheat_mix_tables`,
+`cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
+entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
+and `Sel_PL_3rd`, now the hooks.
+**Recorded:** 2026-12-06 03:23:06
+
+Tags: `demo-ready` `play-start` `video-ready` `interesting`
+
+**Mechanism:** The same move swap as "Every fighter's special moves are other fighters' special moves (a
+fixed set)" (the `Player_attack`, `Player_move` and `set_char_move_init` hooks), but the moves are not
+picked by job and repeats are allowed. Two pools: `cheat_mix_specials` (77 ground specials)
+and `cheat_mix_supers` (46 ground super arts). `cheat_mix_roles[24][18]` gives each slot 20-37 pool 0
+(special), 1 (super art) or -1 (own move). `cheat_mix_pick` runs the same LCG and seed as "Every
+fighter's special moves are random other fighters' special moves (a new set each game)" (new seed in the
+`Sel_PL_3rd` hook for a new game, kept on a continue), and takes `(x >> 16) % n` with no check for
+repeats. So any special input can get any special (an anti-air input can become a projectile or a rush),
+the same donor or the same move can come more than once, and a fighter can get its own move back.
+
+This is the imbalanced version of the random cheat above.
+
+**Evidence:** As in the fixed-set entry, plus `Sel_PL_3rd`, `SP_No` and `Continue_Coin` (as in the
+random cheat). `git apply --check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Tested by the user in MAME (2026-12-06): works well.
+- The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
+  mode (listed in the fixed-set entry). The inputs of those moves are still replaced. Gouki's Ashura
+  Senkuu (and slot 34) and Q's move for while his super art is active stay their own.
+- Some loadouts are much stronger or weaker than others, by design.
+- The seed is one byte, so each fighter has at most 255 different loadouts. Both sides draw
+  separately.
+- The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit, super art
+  gauge).
+- ROM set built (2026-12-06): `sf3_ggpatch/mixed-specials-chaos-random/sfiii3nr1.zip`, not on Batocera
+  yet.
+
+## Every fighter's special moves are moves of any fighter, with no balancing (a fixed set)
+
+**Source diff:** `patches/mixed-specials-chaos-static.diff`
+**BPS:** `sf3_ggpatch/mixed-specials-chaos-static/` (simm1.0-.3)
+**Changes:** 3397 bytes. 2167 in the cheat area (06700000-06700CC4: the hooks, `cheat_mix_tables`,
+`cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
+that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
+**Recorded:** 2026-12-06 03:23:06
+
+**Mechanism:** The same move swap as "Every fighter's special moves are other fighters' special moves (a
+fixed set)" (the `Player_attack`, `Player_move` and `set_char_move_init` hooks), but the moves are not
+picked by job and repeats are allowed. The loadouts are fixed tables (`cheat_mix_set_*`, as
+in the fixed-set entry), drawn once from the pools of "Every fighter's special moves are random moves of
+any fighter, with no balancing (a new set each game)": any special for a special input, any super art for
+a super art input, repeats and the fighter's own moves allowed.
+
+The loadouts (input → move):
+
+- Gill: Meteor Strike → Makoto SA II Abare Tosanami; Seraphic Wing → Ryu SA I Shinkuu Hadoken; Cyber Lariat →
+  Sean Tackle; Moonsault Knee Drop → Q Dashing Head Attack; Pyrokinesis → Hugo Giant Palm Bomber; Psycho
+  Headbutt → Alex Slash Elbow.
+- Alex: SA I Hyper Bomb → Ken SA II Shinryuken; SA II Boomerang Raid → Ibuki SA III Yami Shigure; SA III Stun
+  Gun Headbutt → Gill Seraphic Wing; Air Knee Smash → Yun Kobokushi; Power Bomb → Elena Rhino Horn; Flash Chop
+  → Makoto Fukiage; Air Stampede → Yang Byakko Soushouda; Slash Elbow → Ibuki Raida; Spiral DDT → Q Dashing
+  Leg Attack.
+- Ryu: SA I Shinkuu Hadoken → Q SA I Critical Combo Attack; SA III Denjin Hadoken → Q SA I Critical Combo
+  Attack; SA II Shin Shoryuken → Dudley SA I Rocket Uppercut; Shoryuken → Gill Moonsault Knee Drop; Hadoken →
+  Ibuki Kasumi Gake; Tatsumaki Senpukyaku → Elena Rhino Horn; Joudan Sokutou Geri → Yun Zesshou Hohou.
+- Yun: SA III Genei Jin → Necro SA III Electric Snake; SA II Sourai Rengeki → Necro SA III Electric Snake; SA
+  I You Hou → Dudley SA II Rolling Thunder; Zenpou Tenshin → Elena Scratch Wheel; Tetsuzan Kou → Sean Tackle;
+  Kobokushi → Twelve N.D.L.; Nishoukyaku → Ibuki Tsumuji; Zesshou Hohou → Elena Spin Scythe.
+- Dudley: SA I Rocket Uppercut → Gouki SA II Messatsu Gou Shoryu; SA II Rolling Thunder → Gill Meteor Strike;
+  SA III Corkscrew Blow → Urien SA II Temporal Thunder; Jet Upper → Remy Rising Rage Flash; Punch and Cross →
+  Ryu Tatsumaki Senpukyaku; Cross Counter → Gouki Shakunetsu Hadoken; Machine Gun Blow → Alex Flash Chop;
+  Ducking → Sean Tackle; Short Swing Blow → Ibuki Tsuiji Goe.
+- Necro: SA I Magnetic Storm → Gouki SA I Messatsu Gou Hadou; SA III Electric Snake → Gouki SA I Messatsu Gou
+  Hadou; SA II Slam Dance → Gouki SA III Messatsu Gou Rasen; Snake Fang → Remy Light of Virtue (high); Denji
+  Blast → Necro Flying Viper; Tornado Hook → Necro Snake Fang; Flying Viper → Elena Scratch Wheel; Rising
+  Cobra → Remy Light of Virtue (high).
+- Hugo: SA I Gigas Breaker → Urien SA II Temporal Thunder; SA II Megaton Press → Ryu SA I Shinkuu Hadoken; SA
+  III Hammer Frenzy → Chun-Li SA I Kikoushou; Moonsault Press → Yang Kaihou; Meat Squasher → Oro Oni Yanma;
+  Shootdown Backbreaker → Dudley Ducking; Giant Palm Bomber → Alex Air Knee Smash; Monster Lariat → Urien
+  Chariot Tackle; Ultra Throw → Yang Tourou Zan.
+- Ibuki: SA III Yami Shigure → Ken SA III Shippu Jinraikyaku; SA II Yoroi Doshi → Sean SA III Hyper Tornado;
+  Kazekiri → Gouki Tatsumaki Zankuukyaku; Raida → Gouki Gou Hadoken; Hien → Remy Rising Rage Flash; Tsuiji Goe
+  → Ken Shoryuken; Tsumuji → Ryu Hadoken; Kubiori → Necro Rising Cobra; Kasumi Gake → Ken Shoryuken.
+- Elena: SA I Spinning Beat → Alex SA III Stun Gun Headbutt; SA II Brave Dance → Elena SA I Spinning Beat; SA
+  III Healing → Necro SA I Magnetic Storm; Scratch Wheel → Oro Oni Yanma; Rhino Horn → Yang Tourou Zan; Mallet
+  Smash → Q Dashing Leg Attack; Lynx Tail → Yang Byakko Soushouda; Spin Scythe → Chun-Li Spinning Bird Kick.
+- Oro: SA III Tengu Stone → Yang SA II Tenshin Senkyuutai; SA II Yagyou Dama → Yun SA II Sourai Rengeki; SA I
+  Kishin Riki → Alex SA III Stun Gun Headbutt; SA II Yagyou Dama, two-punch version → Dudley SA I Rocket
+  Uppercut; Oni Yanma → Sean Dragon Smash; Niou Riki → Alex Air Knee Smash; Nichirin Shou → Oro Jinchuu
+  Watari; Jinchuu Watari → Twelve N.D.L.
+- Yang: SA III Sei-ei Enbu → Gill Meteor Strike; SA I Raishin Mahhaken → Sean SA III Hyper Tornado; SA II
+  Tenshin Senkyuutai → Sean SA III Hyper Tornado; Zenpou Tenshin → Ryu Tatsumaki Senpukyaku; Kaihou → Twelve
+  N.D.L. (kick); Tourou Zan → Twelve A.X.E.; Senkyuutai → Ryu Joudan Sokutou Geri; Byakko Soushouda → Ibuki
+  Tsumuji.
+- Ken: SA I Shoryu Reppa → Makoto SA I Seichuusen Godanzuki; SA II Shinryuken → Yang SA I Raishin Mahhaken; SA
+  III Shippu Jinraikyaku → Urien SA III Aegis Reflector; Shoryuken → Necro Denji Blast; Hadoken → Gouki
+  Shakunetsu Hadoken; Tatsumaki Senpukyaku → Ibuki Raida.
+- Sean: SA I Hadou Burst → Ibuki SA III Yami Shigure; SA II Shoryu Cannon → Ken SA I Shoryu Reppa; SA III
+  Hyper Tornado → Gouki SA III Messatsu Gou Rasen; Sean Tackle → Urien Metallic Sphere; Dragon Smash → Ryu
+  Shoryuken; Ryuubi Kyaku → Oro Nichirin Shou; Zenten (roll) → Yun Kobokushi; Tornado → Ibuki Tsumuji.
+- Urien: SA I Tyrant Slaughter → Makoto SA II Abare Tosanami; SA II Temporal Thunder → Remy SA III Blue
+  Nocturne; SA III Aegis Reflector → Sean SA II Shoryu Cannon; Chariot Tackle → Sean Ryuubi Kyaku; Violence
+  Knee Drop → Dudley Ducking; Metallic Sphere → Ryu Joudan Sokutou Geri; Dangerous Headbutt → Urien Dangerous
+  Headbutt.
+- Gouki: SA I Messatsu Gou Hadou → Chun-Li SA III Tensei Ranka; SA II Messatsu Gou Shoryu → Yun SA I You Hou;
+  SA III Messatsu Gou Rasen → Yun SA II Sourai Rengeki; Gou Shoryuken → Makoto Fukiage; Gou Hadoken → Necro
+  Rising Cobra; Tatsumaki Zankuukyaku → Oro Nichirin Shou; Shakunetsu Hadoken → Gouki Tatsumaki Zankuukyaku;
+  Hyakkishuu → Chun-Li Hazan Shuu.
+- Chun-Li: SA I Kikoushou → Gill Meteor Strike; SA II Houyoku Sen → Alex SA II Boomerang Raid; SA III Tensei
+  Ranka → Remy SA I Light of Justice; Spinning Bird Kick → Gill Moonsault Knee Drop; Hyakuretsu Kyaku → Gill
+  Psycho Headbutt; Kikouken → Urien Dangerous Headbutt; Hazan Shuu → Yang Byakko Soushouda.
+- Makoto: SA II Abare Tosanami → Chun-Li SA III Tensei Ranka; SA III Tanden Renki → Gouki SA I Messatsu Gou
+  Hadou; SA I Seichuusen Godanzuki → Sean SA III Hyper Tornado; Fukiage → Gouki Tatsumaki Zankuukyaku; Oroshi
+  → Sean Tornado; Hayate → Gill Psycho Headbutt; Karakusa → Q Dashing Head Attack.
+- Q: SA I Critical Combo Attack → Ken SA I Shoryu Reppa; SA II Deadly Double Combination → Yang SA I Raishin
+  Mahhaken; SA III Total Destruction → Elena SA III Healing; Dashing Head Attack → Sean Ryuubi Kyaku; Dashing
+  Leg Attack → Chun-Li Hazan Shuu; High Speed Barrage → Ibuki Kasumi Gake; Capture and Deadly Blow → Hugo
+  Monster Lariat.
+- Twelve: SA I X.N.D.L. → Gouki SA III Messatsu Gou Rasen; SA III X.C.O.P.Y. → Gouki SA III Messatsu Gou
+  Rasen; A.X.E. → Elena Spin Scythe; N.D.L. → Makoto Oroshi; N.D.L. (kick) → Elena Lynx Tail.
+- Remy: SA I Light of Justice → Makoto SA II Abare Tosanami; SA III Blue Nocturne → Urien SA II Temporal
+  Thunder; SA II Supreme Rising Rage Flash → Yun SA II Sourai Rengeki; Rising Rage Flash → Ibuki Tsuiji Goe;
+  Light of Virtue (high) → Dudley Short Swing Blow; Light of Virtue (low) → Ryu Hadoken; Cold Blue Kick →
+  Dudley Ducking.
+
+**Evidence:** As in the fixed-set entry. The loadouts were drawn from the same pools as the random
+imbalanced cheat. `git apply --check` against main: applies.
+
+**Revisions:** sfiii3nr1 (990512, Japan, no CD) only. Others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Repeats are kept as drawn: Ryu's SA I and SA III are both Q's Critical Combo Attack, and some
+  fighters get one of their own moves back on another input (Elena's SA II is her SA I Spinning Beat,
+  Necro's Denji Blast is his Flying Viper).
+- The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
+  mode. The inputs of those moves are still replaced.
+- The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit, super art
+  gauge).
+- No ROM built (ask for one).
