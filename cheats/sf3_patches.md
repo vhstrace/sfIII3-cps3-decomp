@@ -3104,7 +3104,7 @@ table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull
 `grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
 **Recorded:** 2026-12-06 18:24:05
 
-Tags: `demo-ready` `play-start` `curated` `video-ready`
+Tags: `demo-ready` `play-start` `video-ready`
 
 **Mechanism:** Each ground special keeps its own animation, hit boxes, attack and projectiles, but the
 fighter moves (sideways and up and down) as another fighter's special would. This is different from
