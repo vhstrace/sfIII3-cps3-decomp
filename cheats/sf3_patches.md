@@ -2924,12 +2924,13 @@ So the moves change each new game (and after a reset), and a continue keeps them
   continue, no problems seen. Not every move was drawn.
 - Tested again by the user in MAME with the super arts mixed (2026-12-06): works well.
 - The wider pools (2026-12-06, user's request: Spinning Bird Kick moved from anti-air to rush, rush and
-  other merged, "other" added to the anti-air and projectile pools) are not tested. The ROM set was
-  rebuilt with them.
+  other merged, "other" added to the anti-air and projectile pools): tested by the user in MAME
+  (2026-12-06), works well.
 - 2026-12-06: the user saw a lock-up in attract mode when Makoto did Ibuki's Raida (a hit-grab).
   The tables went back to Makoto's own when the grab started (`PLAYER_CATCH`), so the grab ran on
   Makoto's animations. Fixed in all four mixed-specials cheats (the tables now stay borrowed in
-  `PLAYER_CATCH`), and the ROM sets were rebuilt. The fix is not tested.
+  `PLAYER_CATCH`), and the ROM sets were rebuilt. Tested by the user in MAME with this cheat
+  (2026-12-06): no lock-ups.
 - An anti-air or projectile input can now get an "other" move (Dudley's Ducking on a Shoryuken input,
   for example).
 - The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
