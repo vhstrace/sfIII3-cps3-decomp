@@ -3092,3 +3092,112 @@ imbalanced cheat. `git apply --check` against main: applies.
 - The other caveats of the fixed-set entry apply (colours, Gill's EX, projectile limit, super art
   gauge).
 - No ROM built (ask for one).
+
+## Every fighter's special moves move like other fighters' special moves (a fixed set)
+
+**Source diff:** `patches/specials-move-like-other-specials.diff`
+**BPS:** `sf3_ggpatch/specials-move-like-other-specials/` (simm1.0-.3)
+**Changes:** 2871 bytes. 2317 in the cheat area (06700000-06700BBF: the `Player_attack` hook, the ghost code,
+the donor tables `cheat_motion_set_*`, and the small hooks below). 554 outside: literal-pool entries and
+table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull_effect_work`,
+`effect_work_pull_link`, `sound_request`, `sound_request_pan`, `grade_add_att_renew`,
+`grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
+**Recorded:** 2026-12-06 18:24:05
+
+**Mechanism:** Each ground special keeps its own animation, hit boxes, attack and projectiles, but the
+fighter moves (sideways and up and down) as another fighter's special would. This is different from
+"Every fighter's special moves are other fighters' special moves (a fixed set)", which swaps the whole move.
+
+A special's movement is not one table: the move's routine (`plxx_extra_attack_table[player_number]`, the
+`PLPAT*.c` files) starts mvxy data (`setup_mvxy_data`, `add_mvxy_speed`, `cal_mvxy_speed`) at animation
+cues (`cg_type` 20, 30, ...), lands through `jumping_union_process` (`PLS01.c`), and animation frames add
+their own steps (`cg_add_xy`, `step_xy_table` in `check_cgd_patdat`, `CHARMOVE.c`). So the cheat runs the
+donor move on a ghost and copies its movement:
+
+- When a ground special starts (`routine_no[3] == RN3_START`, `wk->as` in rows 8-17 of
+  `asstbl_sa_ground[player_number]`), the fighter is copied into `dbg_parts_plw[id]` (debug-menu RAM at
+  020243D8, not used in play) and made into the donor: `player_number`, `charset_id = plid_data[donor]` and
+  `set_char_base_data` (the donor's animation, step and mvxy tables), `as` = the donor's row for the same
+  strength, `routine_no[2]` = the donor's routine.
+- Each frame the ghost runs the donor's routine. Before that, the opponent is copied into
+  `dbg_parts_plw[2 + id]` and the ghost's `target_adrs`, `hit_adrs` and `dmg_adrs` point at the copy, so
+  script commands that move or stop the target can't change the real one. While the ghost runs,
+  `dbg_parts_sel` is 0x5A, and hooks make `pull_effect_work` and `effect_work_pull_link` return -1 (no
+  effects or projectiles), `sound_request` and `sound_request_pan` do nothing, `grade_add_att_renew` and
+  `grade_add_onaji_waza` do nothing, and `comm_quax` and `comm_quay` (screen shake) do nothing. The ghost
+  is never drawn or put in the hit queue (`hit_push_request` is only called for `plw[0]` and `plw[1]`).
+  The ghost stops when it leaves the attack state or its animation ends (`cg_type` 0xFF).
+- The fighter's own move runs at its own private position, as in "Special moves swap their sideways and
+  up-down movement": its distance from its start is kept in `pt_free[12-19]`, so its own landing checks
+  and timing work as usual. After it, the fighter is shown at the start plus the ghost's distance from the
+  ghost's start. The start's sideways position is worked out again each frame from where the fighter is
+  shown, so walls and pushing still count.
+- `process_attack` (`PLS00.C`) only ends a move whose animation is over at height 0. So once the ghost
+  has stopped, a fighter still above the ground drops with gravity, and if the move's animation is over in
+  the air, they fall as from a neutral jump (`cheat_fall`, as in the swap cheat).
+
+The donors (own move ← motion of): anti-air moves take rush or other moves' motion, projectiles take
+anti-air or rush motion, rushes take anti-air motion, other moves take rush or anti-air motion, with no
+donor fighter twice for one fighter. Command throws keep their own motion (Alex Power Bomb and Spiral
+DDT, Hugo Moonsault Press, Meat Squasher, Shootdown Backbreaker and Ultra Throw, Makoto Karakusa, Q Capture
+and Deadly Blow, Yun and Yang Zenpou Tenshin, Oro Niou Riki), as do specials not listed.
+
+- Gill: Cyber Lariat ← Ryu Shoryuken; Moonsault Knee Drop ← Chun-Li Spinning Bird Kick; Pyrokinesis ← Remy
+  Rising Rage Flash; Psycho Headbutt ← Ibuki Hien.
+- Alex: Air Knee Smash ← Ken Tatsumaki Senpukyaku; Flash Chop ← Gouki Gou Shoryuken; Air Stampede ← Dudley Jet
+  Upper; Slash Elbow ← Sean Dragon Smash.
+- Ryu: Shoryuken ← Makoto Hayate; Hadoken ← Ibuki Kazekiri; Tatsumaki Senpukyaku ← Elena Scratch Wheel; Joudan
+  Sokutou Geri ← Sean Tackle.
+- Yun: Tetsuzan Kou ← Yang Kaihou; Kobokushi ← Alex Air Knee Smash; Nishoukyaku ← Dudley Machine Gun Blow;
+  Zesshou Hohou ← Necro Tornado Hook.
+- Dudley: Jet Upper ← Necro Flying Viper; Punch and Cross ← Urien Chariot Tackle; Cross Counter ← Elena Rhino
+  Horn; Machine Gun Blow ← Oro Oni Yanma; Ducking ← Gill Psycho Headbutt; Short Swing Blow ← Ryu Shoryuken.
+- Necro: Snake Fang ← Q Dashing Head Attack; Denji Blast ← Hugo Monster Lariat; Tornado Hook ← Remy Rising
+  Rage Flash; Flying Viper ← Ken Shoryuken; Rising Cobra ← Yang Senkyuutai.
+- Hugo: Giant Palm Bomber ← Gouki Gou Shoryuken; Monster Lariat ← Dudley Jet Upper.
+- Ibuki: Kazekiri ← Alex Slash Elbow; Raida ← Elena Spin Scythe; Hien ← Sean Dragon Smash; Tsuiji Goe ← Remy
+  Cold Blue Kick; Tsumuji ← Makoto Fukiage; Kubiori ← Yun Nishoukyaku; Kasumi Gake ← Gouki Tatsumaki
+  Zankuukyaku.
+- Elena: Scratch Wheel ← Ibuki Tsumuji; Rhino Horn ← Yang Kaihou; Mallet Smash ← Yun Zesshou Hohou; Lynx Tail
+  ← Alex Air Knee Smash; Spin Scythe ← Necro Denji Blast.
+- Oro: Oni Yanma ← Chun-Li Spinning Bird Kick; Nichirin Shou ← Gill Psycho Headbutt; Jinchuu Watari ← Ryu
+  Shoryuken.
+- Yang: Kaihou ← Gill Cyber Lariat; Tourou Zan ← Remy Rising Rage Flash; Senkyuutai ← Ryu Tatsumaki
+  Senpukyaku; Byakko Soushouda ← Ken Shoryuken.
+- Ken: Shoryuken ← Ryu Joudan Sokutou Geri; Hadoken ← Gouki Gou Shoryuken; Tatsumaki Senpukyaku ← Dudley Jet
+  Upper.
+- Sean: Sean Tackle ← Makoto Fukiage; Dragon Smash ← Ibuki Hien; Ryuubi Kyaku ← Ken Tatsumaki Senpukyaku;
+  Zenten (roll) ← Elena Scratch Wheel; Tornado ← Yun Nishoukyaku.
+- Urien: Chariot Tackle ← Yang Kaihou; Violence Knee Drop ← Makoto Hayate; Metallic Sphere ← Alex Air Knee
+  Smash; Dangerous Headbutt ← Sean Tackle.
+- Gouki: Gou Shoryuken ← Dudley Machine Gun Blow; Gou Hadoken ← Necro Denji Blast; Tatsumaki Zankuukyaku ← Oro
+  Oni Yanma; Shakunetsu Hadoken ← Urien Chariot Tackle; Hyakkishuu ← Elena Rhino Horn.
+- Chun-Li: Spinning Bird Kick ← Q Dashing Head Attack; Hyakuretsu Kyaku ← Hugo Monster Lariat; Kikouken ← Gill
+  Psycho Headbutt; Hazan Shuu ← Ryu Shoryuken.
+- Makoto: Fukiage ← Yang Senkyuutai; Oroshi ← Remy Rising Rage Flash; Hayate ← Ken Shoryuken.
+- Q: Dashing Head Attack ← Gouki Gou Shoryuken; Dashing Leg Attack ← Alex Slash Elbow; High Speed Barrage ←
+  Dudley Jet Upper.
+- Twelve: A.X.E. ← Elena Spin Scythe; N.D.L. ← Sean Dragon Smash; N.D.L. (kick) ← Makoto Fukiage.
+- Remy: Rising Rage Flash ← Sean Tornado; Light of Virtue (high) ← Ibuki Kazekiri; Light of Virtue (low) ←
+  Gouki Tatsumaki Zankuukyaku; Cold Blue Kick ← Elena Scratch Wheel.
+
+**Evidence:** `Player_attack` (`PLPAT.c`) calls `plxx_extra_attack_table[wk->player_number](wk)` for
+`routine_no[2] > 15`. `dbg_parts_plw[4]` (`CMD_MAIN.c`, 020243D8) and `dbg_parts_sel` (020243D4) are only
+used by the debug menu's parts tool. `pt_free` is used nowhere in the game. The ghost's routines write
+through the shared `cp`, `sa` and `py` pointers only in taunts and super arts, which are never donors. The
+build moved nothing outside the cheat area.
+
+**Revisions:** sfiii3nr1 (the project's ROM set); others not checked.
+
+**Caveats:**
+
+- Not tested.
+- Ground specials only. Super arts, air specials and normals move as usual. The EX version takes the
+  donor's EX motion.
+- The movement lasts as long as the shorter of the two moves. A fighter left in the air drops or falls.
+- Projectiles and effects of the fighter's own move start from the private position (where the fighter
+  would be with the move's own movement), not where it is shown.
+- Moves that change on a hit (for example rushes that stop on contact) move as the donor's move does on a
+  whiff, since the ghost never hits.
+- The ghost uses the random number generator for sounds, so the game's random sequence changes.
+- Don't use with the debug menu's parts tool. Can't be used with other cheats that hook `Player_attack`.
