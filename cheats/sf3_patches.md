@@ -3104,6 +3104,8 @@ table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull
 `grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
 **Recorded:** 2026-12-06 18:24:05
 
+Tags: `demo-ready` `play-start` `curated` `video-ready`
+
 **Mechanism:** Each ground special keeps its own animation, hit boxes, attack and projectiles, but the
 fighter moves (sideways and up and down) as another fighter's special would. This is different from
 "Every fighter's special moves are other fighters' special moves (a fixed set)", which swaps the whole move.
@@ -3191,7 +3193,7 @@ build moved nothing outside the cheat area.
 
 **Caveats:**
 
-- Not tested.
+- Tested by the user in MAME (2026-12-06): works.
 - Ground specials only. Super arts, air specials and normals move as usual. The EX version takes the
   donor's EX motion.
 - The movement lasts as long as the shorter of the two moves. A fighter left in the air drops or falls.
