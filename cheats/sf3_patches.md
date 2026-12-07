@@ -2975,7 +2975,8 @@ random cheat). `git apply --check` against main: applies.
 
 - Tested by the user in MAME (2026-12-06): works well.
 - Hit-grabs (Ibuki's Raida, for example) could lock up the game before the fix of 2026-12-06 (see the
-  random entry). The ROM set was rebuilt with the fix. The fix is not tested.
+  random entry). The ROM set was rebuilt with the fix. Tested by the user in MAME with the fix
+  (2026-12-06): no lock-ups.
 - The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
   mode (listed in the fixed-set entry). The inputs of those moves are still replaced. Gouki's Ashura
   Senkuu (and slot 34) and Q's move for while his super art is active stay their own.
