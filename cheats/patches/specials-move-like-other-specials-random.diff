@@ -1,0 +1,632 @@
+diff --git a/src/CHARMOVE.c b/src/CHARMOVE.c
+index 34c1ac6..0ae670f 100644
+--- a/src/CHARMOVE.c
++++ b/src/CHARMOVE.c
+@@ -1068,12 +1068,12 @@ s32 comm_ixbw(WORK* wk, CHAR_CMD* ctc) {
+ 
+ 
+ 
+-s32 comm_quax(WORK* wk, CHAR_CMD* ctc) {
++s32 comm_quax_orig(WORK* wk, CHAR_CMD* ctc) {   /* was comm_quax: unchanged */
+     bg_w.quake_x_index = ctc->koc;
+     return 1;
+ }
+ 
+-s32 comm_quay(WORK* wk, CHAR_CMD* ctc) {
++s32 comm_quay_orig(WORK* wk, CHAR_CMD* ctc) {   /* was comm_quay: unchanged */
+     bg_w.quake_y_index = ctc->koc;
+     return 1;
+ }
+@@ -2618,3 +2618,22 @@ void get_char_data_zanzou(WORK* wk) {
+     wk->cg_ja = wk->hit_ix_table[wk->cg_hit_ix];
+     set_jugde_area(wk);
+ }
++
++
++#pragma section CHEAT
++/* Cheat (specials move like other specials): while a fighter's motion ghost runs (Player_attack,
++   PLPAT.c), dbg_parts_sel is 0x5A and this does nothing, so the ghost makes no screen shake. */
++s32 comm_quax(WORK* wk, CHAR_CMD* ctc) {
++    if (dbg_parts_sel == 0x5A) {
++        return 1;
++    }
++    return comm_quax_orig(wk, ctc);
++}
++
++s32 comm_quay(WORK* wk, CHAR_CMD* ctc) {
++    if (dbg_parts_sel == 0x5A) {
++        return 1;
++    }
++    return comm_quay_orig(wk, ctc);
++}
++#pragma section
+diff --git a/src/EFFECT.c b/src/EFFECT.c
+index 6c8dd26..1d816c7 100644
+--- a/src/EFFECT.c
++++ b/src/EFFECT.c
+@@ -149,7 +149,7 @@ s16 iid;
+ 
+ 
+ /* Takes an effect work from the free queue and links it into list `index`; returns its slot index, -1 when none is free. */
+-s32 pull_effect_work(index)
++s32 pull_effect_work_orig(index)   /* was pull_effect_work: unchanged */
+ s16 index;
+ {
+     s16 qix;
+@@ -179,12 +179,12 @@ s16 index;
+ 
+ 
+ /* provisional name */
+-s32 effect_work_pull_link(s16 index, s16 before, s16 aix) {
++s32 effect_work_pull_link_orig(s16 index, s16 before, s16 aix) {   /* was effect_work_pull_link: unchanged */
+     s16 qix;
+     WORK* tadr;
+     WORK* wrk;
+     if (aix == -1) {
+-        return pull_effect_work(index);
++        return pull_effect_work_orig(index);   /* was pull_effect_work: the hook checks first */
+     }
+     if (frwctr < 1) {
+         return -1;
+@@ -537,3 +537,24 @@ void setup_disp_flag(WORK* wk, s8 flag) {
+ void setup_command_number(PLW* wk, u8 cmd_no) {
+     wk->cmd_request = cmd_no;
+ }
++
++
++#pragma section CHEAT
++/* Cheat (specials move like other specials): while a fighter's motion ghost runs (Player_attack,
++   PLPAT.c), dbg_parts_sel is 0x5A and this finds no free effect work, so the ghost makes no effects. */
++s32 pull_effect_work(index)
++s16 index;
++{
++    if (dbg_parts_sel == 0x5A) {
++        return -1;
++    }
++    return pull_effect_work_orig(index);
++}
++
++s32 effect_work_pull_link(s16 index, s16 before, s16 aix) {
++    if (dbg_parts_sel == 0x5A) {
++        return -1;
++    }
++    return effect_work_pull_link_orig(index, before, aix);
++}
++#pragma section
+diff --git a/src/Grade.c b/src/Grade.c
+index 9a99a7d..1d28314 100644
+--- a/src/Grade.c
++++ b/src/Grade.c
+@@ -729,7 +729,7 @@ void grade_add_clean_hits(WORK_Other* wk) {
+ 
+ 
+ 
+-void grade_add_att_renew(WORK_Other* wk) {
++void grade_add_att_renew_orig(WORK_Other* wk) {   /* was grade_add_att_renew: unchanged */
+     WORK* mwk;
+     s16 ix;
+     if (pcon_rno[0] != PCON_INIT) {
+@@ -949,7 +949,7 @@ void grade_check_tairyokusa(void) {
+ 
+ 
+ 
+-void grade_add_onaji_waza(s16 ix) {
++void grade_add_onaji_waza_orig(s16 ix) {   /* was grade_add_onaji_waza: unchanged */
+     s16 num;
+     num = plw[ix].wu.char_index + ((plw[ix].wu.now_koc == 5) * 0xF0);
+     if (num > 0x17F) {
+@@ -1084,3 +1084,22 @@ char gddir;
+     }
+     judge_item[ds->wu.id][Play_Type].grd_miss++;
+ }
++
++
++#pragma section CHEAT
++/* Cheat (specials move like other specials): while a fighter's motion ghost runs (Player_attack,
++   PLPAT.c), dbg_parts_sel is 0x5A and this does nothing, so the ghost makes no grade points. */
++void grade_add_att_renew(WORK_Other* wk) {
++    if (dbg_parts_sel == 0x5A) {
++        return;
++    }
++    grade_add_att_renew_orig(wk);
++}
++
++void grade_add_onaji_waza(s16 ix) {
++    if (dbg_parts_sel == 0x5A) {
++        return;
++    }
++    grade_add_onaji_waza_orig(ix);
++}
++#pragma section
+diff --git a/src/PLPAT.c b/src/PLPAT.c
+index ab0ffa1..7c08da0 100644
+--- a/src/PLPAT.c
++++ b/src/PLPAT.c
+@@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
+ };
+ 
+ 
+-void Player_attack(PLW* wk) {
++void Player_attack_orig(PLW* wk) {   /* was Player_attack: unchanged */
+     wk->wu.next_z = wk->wu.my_priority;
+     wk->running_f = 0;
+     wk->py->flag = 0;
+@@ -809,3 +809,401 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+         wk->wu.xyz[1].disp.pos = 0;
+     }
+ }
++
++
++#pragma section CHEAT
++/* Cheat (random version): special moves and super arts move like other fighters' moves, with new
++   donors for each side at the start of each new game. Each ground super art and
++   special (slots 20-37, rows 0-17 of asstbl_sa_ground) and each air special and air super art
++   (slots 38-55, rows 0-17 of asstbl_sa_air) keeps its own animation, hit boxes and attack, but the
++   fighter moves as the donor move from cheat_motion_pick (a random pick from a pool by
++   the move's role, from the side's seed) would (none: its own movement). Specials
++   take ground specials, super arts take ground super arts that move the fighter, and air moves
++   take ground moves too: their ghost starts on the ground.
++   The movement comes from a ghost: when the move starts, the fighter is copied into
++   dbg_parts_plw[id] (debug-menu RAM, unused in play) and made into the donor (player_number,
++   charset tables, wk->as row and routine), at height 0. Each frame the ghost runs the donor's
++   routine (plxx_extra_attack_table) on a copy of the opponent in dbg_parts_plw[2 + id], so it can't
++   change the real one, and with dbg_parts_sel set to 0x5A, so it makes no effects, sounds, grade
++   points or screen shake (hooks in EFFECT.c, textsound_2.c, Grade.c and CHARMOVE.c). The ghost is
++   never drawn and never in the hit queue. It stops when it leaves the attack state or its
++   animation ends; its start x and y are in its own pt_free[0-3] and [4-7].
++   The fighter's own move runs on its own private position, as in the swap cheat: its distance
++   from its start, forward and up, is kept in pt_free[12-15] and [16-19] (16.16), the start height
++   in pt_free[0-3]; pt_free[4] is 1 while a borrowed move runs and pt_free[8] is 1 while its ghost
++   runs. The fighter is shown at its start plus the ghost's distance from the ghost's start. The
++   start's sideways position is worked out again each frame from where the fighter is shown, so
++   walls and pushing still count.
++   The game only ends a move whose animation is over (cg_type 0xFF) at height 0 (process_attack,
++   PLS00.C). So once the ghost has stopped, a fighter shown above the ground drops with gravity
++   (0.375 pixels a frame more each frame, at most 9 a frame; frames in pt_free[5], drop in
++   pt_free[6-7], 1/16 pixels), and if the move's animation is over while the fighter is still in
++   the air, they fall as from a neutral jump. */
++typedef struct { u8 donor; u8 slot; u8 rno[4]; } CHEAT_MOTION;
++
++extern PLW dbg_parts_plw[4];
++extern s8 dbg_parts_sel;
++void set_char_base_data(WORK* wk);
++
++const CHEAT_MOTION cheat_motion_aa[15] = {
++    {  0, 31, { 19, 19, 19, 19 } },  /* Gill: Psycho Headbutt */
++    {  2, 28, { 17, 17, 17, 17 } },  /* Ryu: Shoryuken */
++    { 20, 28, { 17, 17, 17, 17 } },  /* Remy: Rising Rage Flash */
++    { 11, 28, { 17, 17, 17, 17 } },  /* Ken: Shoryuken */
++    { 14, 30, { 17, 17, 17, 17 } },  /* Gouki: Gou Shoryuken */
++    {  4, 28, { 16, 16, 16, 16 } },  /* Dudley: Jet Upper */
++    { 12, 29, { 24, 24, 24, 24 } },  /* Sean: Dragon Smash */
++    { 17, 28, { 18, 18, 18, 18 } },  /* Makoto: Fukiage */
++    {  7, 28, { 16, 16, 16, 16 } },  /* Ibuki: Kazekiri */
++    {  8, 28, { 16, 16, 16, 16 } },  /* Elena: Scratch Wheel */
++    {  3, 31, { 17, 17, 17, 17 } },  /* Yun: Nishoukyaku */
++    { 10, 29, { 23, 23, 23, 23 } },  /* Yang: Kaihou */
++    {  1, 28, { 17, 17, 17, 17 } },  /* Alex: Air Knee Smash */
++    {  5, 29, { 17, 17, 17, 17 } },  /* Necro: Denji Blast */
++    {  9, 28, { 17, 17, 17, 17 } },  /* Oro: Oni Yanma */
++};
++const CHEAT_MOTION cheat_motion_rush[24] = {
++    { 16, 28, { 16, 16, 16, 16 } },  /* Chun-Li: Spinning Bird Kick */
++    {  0, 28, { 18, 18, 18, 18 } },  /* Gill: Cyber Lariat */
++    {  2, 30, { 18, 18, 18, 18 } },  /* Ryu: Tatsumaki Senpukyaku */
++    {  2, 31, { 23, 23, 23, 23 } },  /* Ryu: Joudan Sokutou Geri */
++    {  7, 30, { 22, 22, 22, 26 } },  /* Ibuki: Hien */
++    { 11, 30, { 18, 18, 18, 18 } },  /* Ken: Tatsumaki Senpukyaku */
++    { 17, 30, { 16, 16, 16, 16 } },  /* Makoto: Hayate */
++    { 12, 28, { 22, 22, 22, 22 } },  /* Sean: Sean Tackle */
++    {  4, 31, { 17, 17, 17, 17 } },  /* Dudley: Machine Gun Blow */
++    {  5, 30, { 16, 16, 16, 16 } },  /* Necro: Tornado Hook */
++    {  5, 31, { 21, 21, 21, 25 } },  /* Necro: Flying Viper */
++    { 13, 28, { 23, 23, 23, 23 } },  /* Urien: Chariot Tackle */
++    {  8, 29, { 17, 17, 17, 17 } },  /* Elena: Rhino Horn */
++    { 18, 28, { 16, 16, 16, 16 } },  /* Q: Dashing Head Attack */
++    { 18, 29, { 17, 17, 17, 17 } },  /* Q: Dashing Leg Attack */
++    {  6, 32, { 18, 18, 18, 25 } },  /* Hugo: Monster Lariat */
++    { 10, 31, { 17, 17, 17, 17 } },  /* Yang: Senkyuutai */
++    {  1, 32, { 26, 26, 26, 26 } },  /* Alex: Slash Elbow */
++    {  8, 32, { 23, 23, 23, 23 } },  /* Elena: Spin Scythe */
++    { 20, 31, { 18, 18, 18, 18 } },  /* Remy: Cold Blue Kick */
++    { 12, 32, { 21, 21, 21, 21 } },  /* Sean: Tornado */
++    { 14, 32, { 18, 18, 18, 18 } },  /* Gouki: Tatsumaki Zankuukyaku */
++    {  7, 32, { 20, 20, 20, 20 } },  /* Ibuki: Tsumuji */
++    {  3, 32, { 18, 18, 18, 18 } },  /* Yun: Zesshou Hohou */
++};
++const CHEAT_MOTION cheat_motion_supers[31] = {
++    {  0, 24, { 20, 20, 20, 20 } },  /* Gill: Meteor Strike */
++    {  1, 21, { 20, 20, 20, 20 } },  /* Alex: SA II Boomerang Raid */
++    {  1, 22, { 21, 21, 21, 21 } },  /* Alex: SA III Stun Gun Headbutt */
++    {  2, 22, { 20, 20, 20, 20 } },  /* Ryu: SA II Shin Shoryuken */
++    {  3, 21, { 20, 20, 20, 20 } },  /* Yun: SA II Sourai Rengeki */
++    {  3, 22, { 21, 21, 21, 21 } },  /* Yun: SA I You Hou */
++    {  4, 20, { 19, 19, 19, 19 } },  /* Dudley: SA I Rocket Uppercut */
++    {  4, 21, { 20, 20, 20, 20 } },  /* Dudley: SA II Rolling Thunder */
++    {  4, 22, { 21, 21, 21, 21 } },  /* Dudley: SA III Corkscrew Blow */
++    {  6, 21, { 23, 23, 23, 23 } },  /* Hugo: SA II Megaton Press */
++    {  7, 20, { 19, 19, 19, 19 } },  /* Ibuki: SA III Yami Shigure */
++    {  8, 20, { 19, 19, 19, 19 } },  /* Elena: SA I Spinning Beat */
++    {  8, 21, { 20, 20, 20, 20 } },  /* Elena: SA II Brave Dance */
++    { 10, 21, { 20, 20, 20, 20 } },  /* Yang: SA I Raishin Mahhaken */
++    { 10, 22, { 21, 21, 21, 21 } },  /* Yang: SA II Tenshin Senkyuutai */
++    { 11, 20, { 19, 19, 19, 19 } },  /* Ken: SA I Shoryu Reppa */
++    { 11, 21, { 20, 20, 20, 20 } },  /* Ken: SA II Shinryuken */
++    { 11, 22, { 21, 21, 21, 21 } },  /* Ken: SA III Shippu Jinraikyaku */
++    { 12, 21, { 17, 17, 17, 17 } },  /* Sean: SA II Shoryu Cannon */
++    { 12, 22, { 18, 18, 18, 18 } },  /* Sean: SA III Hyper Tornado */
++    { 13, 20, { 20, 20, 20, 20 } },  /* Urien: SA I Tyrant Slaughter */
++    { 14, 21, { 20, 20, 20, 20 } },  /* Gouki: SA II Messatsu Gou Shoryu */
++    { 14, 22, { 17, 17, 17, 17 } },  /* Gouki: SA III Messatsu Gou Rasen */
++    { 16, 21, { 20, 20, 20, 20 } },  /* Chun-Li: SA II Houyoku Sen */
++    { 16, 22, { 22, 22, 22, 22 } },  /* Chun-Li: SA III Tensei Ranka */
++    { 17, 20, { 17, 17, 17, 17 } },  /* Makoto: SA II Abare Tosanami */
++    { 17, 22, { 18, 18, 18, 18 } },  /* Makoto: SA I Seichuusen Godanzuki */
++    { 18, 20, { 20, 20, 20, 20 } },  /* Q: SA I Critical Combo Attack */
++    { 18, 21, { 21, 21, 21, 21 } },  /* Q: SA II Deadly Double Combination */
++    { 20, 21, { 20, 20, 20, 20 } },  /* Remy: SA III Blue Nocturne */
++    { 20, 22, { 17, 17, 17, 17 } },  /* Remy: SA II Supreme Rising Rage Flash */
++};
++const s8 cheat_motion_roles[24][36] = {
++    { -1, -1, -1, -1, 4, 4, -1, -1, 2, 3, 1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Gill */
++    { -1, 4, 4, -1, -1, -1, -1, -1, 0, -1, 1, 2, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Alex */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Ryu */
++    { 4, 4, 4, -1, -1, -1, -1, -1, -1, 2, 1, 0, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Yun */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 3, 3, 2, 2, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Dudley */
++    { 4, 4, -1, -1, -1, -1, -1, -1, 3, 0, 2, 1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Necro */
++    { -1, 4, 4, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Hugo */
++    { 4, -1, -1, -1, -1, -1, -1, -1, 0, 3, 2, 3, 2, 1, 3, -1, -1, -1, 6, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Ibuki */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 2, 3, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Elena */
++    { 4, 4, -1, -1, 4, -1, -1, -1, 0, -1, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, 5, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Oro */
++    { 4, 4, 4, -1, -1, -1, -1, -1, -1, 0, 2, 3, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Yang */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Ken */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 2, 0, 3, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Sean */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 2, 0, 1, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Urien */
++    { 4, 4, 4, -1, -1, 4, -1, -1, -1, -1, 0, 1, 2, 3, -1, 3, -1, -1, 6, 6, -1, -1, -1, -1, -1, -1, 5, 5, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Gouki */
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 3, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Chun-Li */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Makoto */
++    { 4, 4, -1, -1, -1, -1, -1, -1, 2, 0, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Q */
++    { 4, -1, -1, -1, -1, -1, -1, -1, 3, 1, 1, -1, -1, -1, -1, -1, -1, -1, 6, -1, -1, -1, -1, -1, -1, -1, -1, 5, 5, -1, -1, -1, -1, -1, -1, -1 },  /* Twelve */
++    { 4, 4, 4, -1, -1, -1, -1, -1, 0, 1, 3, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },  /* Remy */
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++    { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 },
++};
++
++/* A pool is one table followed by an optional second one (n moves from m, then n2 from m2). */
++typedef struct { const CHEAT_MOTION* m; s16 n; const CHEAT_MOTION* m2; s16 n2; } CHEAT_MOTION_POOL;
++const CHEAT_MOTION_POOL cheat_motion_pools[7] = {
++    { cheat_motion_rush, 24, 0, 0 },                  /* anti-air: a rush */
++    { cheat_motion_aa, 15, cheat_motion_rush, 24 },   /* projectile: an anti-air or a rush */
++    { cheat_motion_aa, 15, 0, 0 },                    /* rush: an anti-air */
++    { cheat_motion_rush, 24, cheat_motion_aa, 15 },   /* other: a rush or an anti-air */
++    { cheat_motion_supers, 31, 0, 0 },                /* super art: a super art that moves */
++    { cheat_motion_aa, 15, cheat_motion_rush, 24 },   /* air special: an anti-air or a rush */
++    { cheat_motion_supers, 31, 0, 0 } };              /* air super art: a super art that moves */
++
++const CHEAT_MOTION* cheat_motion_at(const CHEAT_MOTION_POOL* pl, s16 n) {
++    return n < pl->n ? &pl->m[n] : &pl->m2[n - pl->n];
++}
++
++/* The seed of a side's donors: unused_flag_a (player 1 side) and unused_flag_b (player 2 side),
++   two bytes the game clears at power-on and never uses. A new one is drawn when a player picks a
++   character at the start of a new game (Sel_PL_3rd, sel_pl.c), not after a continue; 0 means none
++   yet, and one is drawn on first use. */
++void cheat_motion_new_seed(s16 side) {
++    s8 v = random_16_com() & 0xFF;
++    if (v == 0) {
++        v = 1;
++    }
++    if (side) {
++        unused_flag_b = v;
++    } else {
++        unused_flag_a = v;
++    }
++}
++
++/* The donor for row k: the seed runs through every row with a role, in order, and each picks a
++   move from its pool, skipping donor characters the fighter already has (while any are left). */
++const CHEAT_MOTION* cheat_motion_pick(PLW* wk, s32 k) {
++    const s8* roles = cheat_motion_roles[wk->player_number];
++    const CHEAT_MOTION_POOL* pl;
++    u32 x;
++    u32 used = 1 << wk->player_number;
++    s16 t;
++    s16 i;
++    s16 n;
++    s16 c;
++    if (roles[k] < 0) {
++        return 0;
++    }
++    if ((wk->wu.id ? unused_flag_b : unused_flag_a) == 0) {
++        cheat_motion_new_seed(wk->wu.id);
++    }
++    x = (u8)(wk->wu.id ? unused_flag_b : unused_flag_a);
++    for (i = 0; i <= k; i++) {
++        if (roles[i] < 0) {
++            continue;
++        }
++        pl = &cheat_motion_pools[roles[i]];
++        x = x * 1103515245 + 12345;
++        c = pl->n + pl->n2;
++        n = (x >> 16) % c;
++        for (t = 0; t < c; t++) {
++            if (!(used & (1 << cheat_motion_at(pl, n)->donor))) {
++                break;
++            }
++            n = (n + 1) % c;
++        }
++        used |= 1 << cheat_motion_at(pl, n)->donor;
++        if (i == k) {
++            return cheat_motion_at(pl, n);
++        }
++    }
++    return 0;
++}
++
++/* The move's row: 0-17 for rows 0-17 of asstbl_sa_ground (slots 20-37: super arts, then specials),
++   18-35 for rows 0-17 of asstbl_sa_air (slots 38-55), or -1. The strength (0-3) goes in *str. */
++s32 cheat_motion_row(PLW* wk, s32* str) {
++    const AS_ROW* as = (const AS_ROW*)wk->as;
++    s16 pn = wk->player_number;
++    s32 d;
++    if (pn < 0 || pn > 23) {
++        return -1;
++    }
++    d = as - &asstbl_sa_ground[pn][0][0];
++    if (d >= 0 && d < 18 * 4) {
++        *str = d & 3;
++        return d >> 2;
++    }
++    d = as - &asstbl_sa_air[pn][0][0];
++    if (d >= 0 && d < 18 * 4) {
++        *str = d & 3;
++        return 18 + (d >> 2);
++    }
++    return -1;
++}
++
++s32 cheat_in_special(PLW* wk) {
++    s32 str;
++    return wk->wu.routine_no[1] == PLAYER_ATTACK && wk->wu.routine_no[2] >= ATTACK_SPECIAL &&
++        Bonus_Game_Flag == 0 && wk->tsukami_f == 0 && wk->tsukamare_f == 0 &&
++        cheat_motion_row(wk, &str) >= 0;
++}
++
++s32 cheat_get32(u8* p) {
++    u16* h = (u16*)p;
++    return (s32)(((u32)h[0] << 16) | h[1]);
++}
++
++void cheat_put32(u8* p, s32 v) {
++    u16* h = (u16*)p;
++    h[0] = (u16)((u32)v >> 16);
++    h[1] = (u16)v;
++}
++
++void cheat_copy_plw(PLW* d, PLW* s) {
++    u32* dp = (u32*)d;
++    u32* sp = (u32*)s;
++    s32 i;
++    for (i = 0; i < (s32)(sizeof(PLW) / 4); i++) {
++        dp[i] = sp[i];
++    }
++}
++
++void cheat_fall(PLW* wk) {
++    wk->pt_free[4] = 0;
++    wk->pt_free[8] = 0;
++    wk->guard_flag = 0;
++    wk->wu.cg_type = 0;
++    wk->wu.routine_no[1] = PLAYER_NORMAL;
++    wk->wu.routine_no[2] = 22;
++    wk->wu.routine_no[3] = 1;
++    set_char_move_init(&wk->wu, 0, jpdat_tbl[4][0]);
++    setup_mvxy_data(&wk->wu, jpdat_tbl[4][1]);
++    wk->wu.mvxy.a[0].sp = 0;
++    wk->wu.mvxy.d[0].sp = 0;
++    wk->wu.mvxy.a[1].sp = 0;
++}
++
++/* Make the ghost: a copy of the fighter, on the ground, that does the donor move. */
++void cheat_ghost_start(PLW* wk, const CHEAT_MOTION* mv, s32 str) {
++    PLW* g = &dbg_parts_plw[wk->wu.id & 1];
++    cheat_copy_plw(g, wk);
++    g->player_number = mv->donor;
++    g->wu.charset_id = plid_data[mv->donor];
++    set_char_base_data(&g->wu);
++    g->as = &asstbl_sa_ground[mv->donor][mv->slot - 20][str].as;
++    g->wu.routine_no[1] = PLAYER_ATTACK;
++    g->wu.routine_no[2] = mv->rno[str];
++    g->wu.routine_no[3] = RN3_START;
++    g->wu.xyz[1].cal = 0;
++    cheat_put32(&g->pt_free[0], g->wu.xyz[0].cal);
++    cheat_put32(&g->pt_free[4], 0);
++}
++
++/* One frame of the ghost; returns 0 once it has stopped. */
++s32 cheat_ghost_step(PLW* wk) {
++    PLW* g = &dbg_parts_plw[wk->wu.id & 1];
++    PLW* dm = &dbg_parts_plw[2 + (wk->wu.id & 1)];
++    if (g->wu.routine_no[1] != PLAYER_ATTACK || g->wu.routine_no[2] < ATTACK_SPECIAL ||
++        (g->wu.routine_no[3] != RN3_START && g->wu.cg_type == 0xFF)) {
++        return 0;
++    }
++    cheat_copy_plw(dm, (PLW*)wk->wu.target_adrs);
++    g->wu.target_adrs = (u32*)dm;
++    g->wu.hit_adrs = (u32*)dm;
++    g->wu.dmg_adrs = (u32*)dm;
++    dbg_parts_sel = 0x5A;
++    plxx_extra_attack_table[g->player_number](g);
++    dbg_parts_sel = 0;
++    return 1;
++}
++
++void Player_attack(PLW* wk) {
++    PLW* g = &dbg_parts_plw[wk->wu.id & 1];
++    const CHEAT_MOTION* mv;
++    s32 str;
++    s32 k;
++    s32 gf;
++    s32 gu;
++    s32 sx;
++    s32 sy;
++    s32 dx;
++    s32 dy;
++    s32 y1;
++    s32 n;
++    s32 drop;
++    s32 live;
++    if (wk->wu.routine_no[3] == RN3_START) {
++        wk->pt_free[4] = 0;
++        wk->pt_free[8] = 0;
++        mv = 0;
++        if (cheat_in_special(wk)) {
++            k = cheat_motion_row(wk, &str);
++            mv = cheat_motion_pick(wk, k);
++        }
++        if (mv != 0 && mv->donor != 255) {
++            cheat_ghost_start(wk, mv, str);
++            wk->pt_free[4] = 1;
++            wk->pt_free[8] = 1;
++            wk->pt_free[5] = 0;
++            *(u16*)&wk->pt_free[6] = 0;
++            cheat_put32(&wk->pt_free[0], wk->wu.xyz[1].cal);
++            cheat_put32(&wk->pt_free[12], 0);
++            cheat_put32(&wk->pt_free[16], 0);
++        }
++    }
++    if (wk->pt_free[4] == 0 || !cheat_in_special(wk)) {
++        wk->pt_free[4] = 0;
++        wk->pt_free[8] = 0;
++        Player_attack_orig(wk);
++        return;
++    }
++    gf = cheat_get32(&wk->pt_free[12]);
++    gu = cheat_get32(&wk->pt_free[16]);
++    sy = cheat_get32(&wk->pt_free[0]);
++    sx = wk->wu.xyz[0].cal - (g->wu.xyz[0].cal - cheat_get32(&g->pt_free[0]));
++    wk->wu.xyz[0].cal = sx + (wk->wu.rl_flag ? gf : -gf);
++    wk->wu.xyz[1].cal = sy + gu;
++    Player_attack_orig(wk);
++    gf = wk->wu.rl_flag ? (wk->wu.xyz[0].cal - sx) : (sx - wk->wu.xyz[0].cal);
++    gu = wk->wu.xyz[1].cal - sy;
++    live = 0;
++    if (wk->pt_free[8]) {
++        live = cheat_ghost_step(wk);
++        wk->pt_free[8] = live;
++    }
++    dx = g->wu.xyz[0].cal - cheat_get32(&g->pt_free[0]);
++    dy = g->wu.xyz[1].cal - cheat_get32(&g->pt_free[4]);
++    n = wk->pt_free[5];
++    drop = *(u16*)&wk->pt_free[6];
++    if (!live && sy + dy - (drop << 12) > 0) {
++        if (n < 24) {
++            n++;
++        }
++        drop += n * 6;
++        if (drop > 0xFFFF) {
++            drop = 0xFFFF;
++        }
++    }
++    wk->pt_free[5] = n;
++    *(u16*)&wk->pt_free[6] = drop;
++    y1 = sy + dy - (drop << 12);
++    if (y1 < 0) {
++        y1 = 0;
++    }
++    wk->wu.xyz[0].cal = sx + dx;
++    wk->wu.xyz[1].cal = y1;
++    cheat_put32(&wk->pt_free[12], gf);
++    cheat_put32(&wk->pt_free[16], gu);
++    if (cheat_in_special(wk)) {
++        if (wk->wu.cg_type == 0xFF && y1 > 0) {
++            cheat_fall(wk);
++        }
++    } else {
++        wk->pt_free[4] = 0;
++        wk->pt_free[8] = 0;
++        if (wk->wu.routine_no[1] == PLAYER_NORMAL && y1 > 0) {
++            cheat_fall(wk);
++        }
++    }
++}
++#pragma section
+diff --git a/src/sel_pl.c b/src/sel_pl.c
+index 7fe34c3..5765f4c 100644
+--- a/src/sel_pl.c
++++ b/src/sel_pl.c
+@@ -406,7 +406,7 @@ void Sel_PL_2nd(void) {
+ 
+ 
+ 
+-void Sel_PL_3rd(void) {
++void Sel_PL_3rd_orig(void) {   /* was Sel_PL_3rd: unchanged */
+     if (Stop_Cursor[ID] != 0 || (u8)Face_Move != 0) {
+         return;
+     }
+@@ -1669,3 +1669,18 @@ s32 Setup_Battle_Country(void) {
+         return My_char[New_Challenger];
+     }
+ }
++
++
++#pragma section CHEAT
++/* Cheat (moves move like other moves, random): when a player picks a character at the start of a
++   new game (not after a continue), draw new donors for that side (cheat_motion_new_seed, PLPAT.c). */
++void cheat_motion_new_seed(s16 side);
++
++void Sel_PL_3rd(void) {
++    s16 before = SP_No[ID][0];
++    Sel_PL_3rd_orig();
++    if (SP_No[ID][0] != before && Continue_Coin[ID] == 0) {
++        cheat_motion_new_seed(ID);
++    }
++}
++#pragma section
+diff --git a/src/textsound_2.c b/src/textsound_2.c
+index 0a7deb3..5118226 100644
+--- a/src/textsound_2.c
++++ b/src/textsound_2.c
+@@ -141,7 +141,7 @@ void sound_init(u8* data, SNDSAMPLE* sample, u8** bank_b, u8 stereo, u8 volume,
+ 
+ 
+ /* provisional name */
+-s32 sound_request(s32 code) {
++s32 sound_request_orig(s32 code) {   /* was sound_request: unchanged */
+     return sound_seq_start(code, -1);
+ }
+ 
+@@ -359,7 +359,7 @@ s32 sound_seq_start(u16 code, s16 ramp) {
+ 
+ 
+ /* provisional name */
+-void sound_request_pan(u16 code, s16 vol_l, s16 vol_r, s16 time, s16 ramp) {
++void sound_request_pan_orig(u16 code, s16 vol_l, s16 vol_r, s16 time, s16 ramp) {   /* was sound_request_pan: unchanged */
+     if (vol_l < 0) {
+         vol_l = 0;
+     } else if (vol_l > 127) {
+@@ -536,3 +536,22 @@ void sound_driver_tick(void) {
+         }
+     }
+ }
++
++
++#pragma section CHEAT
++/* Cheat (specials move like other specials): while a fighter's motion ghost runs (Player_attack,
++   PLPAT.c), dbg_parts_sel is 0x5A and this does nothing, so the ghost makes no sounds. */
++s32 sound_request(s32 code) {
++    if (dbg_parts_sel == 0x5A) {
++        return 0;
++    }
++    return sound_request_orig(code);
++}
++
++void sound_request_pan(u16 code, s16 vol_l, s16 vol_r, s16 time, s16 ramp) {
++    if (dbg_parts_sel == 0x5A) {
++        return;
++    }
++    sound_request_pan_orig(code, vol_l, vol_r, time, ramp);
++}
++#pragma section
