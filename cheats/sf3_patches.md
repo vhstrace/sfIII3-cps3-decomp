@@ -3093,11 +3093,11 @@ imbalanced cheat. `git apply --check` against main: applies.
   gauge).
 - No ROM built (ask for one).
 
-## Every fighter's special moves move like other fighters' special moves (a fixed set)
+## Every fighter's special moves and super arts move like other fighters' moves (a fixed set)
 
 **Source diff:** `patches/specials-move-like-other-specials.diff`
 **BPS:** `sf3_ggpatch/specials-move-like-other-specials/` (simm1.0-.3)
-**Changes:** 2871 bytes. 2317 in the cheat area (06700000-06700BBF: the `Player_attack` hook, the ghost code,
+**Changes:** 3670 bytes. 3116 in the cheat area (06700000-067017B7: the `Player_attack` hook, the ghost code,
 the donor tables `cheat_motion_set_*`, and the small hooks below). 554 outside: literal-pool entries and
 table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull_effect_work`,
 `effect_work_pull_link`, `sound_request`, `sound_request_pan`, `grade_add_att_renew`,
@@ -3106,8 +3106,11 @@ table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull
 
 Tags: `demo-ready` `play-start` `video-ready`
 
-**Mechanism:** Each ground special keeps its own animation, hit boxes, attack and projectiles, but the
-fighter moves (sideways and up and down) as another fighter's special would. This is different from
+**Mechanism:** Each ground special, ground super art, air special and air super art keeps its own
+animation, hit boxes, attack and projectiles, but the fighter moves (sideways and up and down) as another
+fighter's move would. Specials take other specials' motion, super arts take the motion of super arts that
+move the fighter, and air moves take ground moves' motion (2026-12-06: super arts and air moves added; the
+specials' donors did not change). This is different from
 "Every fighter's special moves are other fighters' special moves (a fixed set)", which swaps the whole move.
 
 A special's movement is not one table: the move's routine (`plxx_extra_attack_table[player_number]`, the
@@ -3116,11 +3119,14 @@ cues (`cg_type` 20, 30, ...), lands through `jumping_union_process` (`PLS01.c`),
 their own steps (`cg_add_xy`, `step_xy_table` in `check_cgd_patdat`, `CHARMOVE.c`). So the cheat runs the
 donor move on a ghost and copies its movement:
 
-- When a ground special starts (`routine_no[3] == RN3_START`, `wk->as` in rows 8-17 of
-  `asstbl_sa_ground[player_number]`), the fighter is copied into `dbg_parts_plw[id]` (debug-menu RAM at
-  020243D8, not used in play) and made into the donor: `player_number`, `charset_id = plid_data[donor]` and
-  `set_char_base_data` (the donor's animation, step and mvxy tables), `as` = the donor's row for the same
-  strength, `routine_no[2]` = the donor's routine.
+- When a move starts (`routine_no[3] == RN3_START`, `wk->as` in rows 0-17 of
+  `asstbl_sa_ground[player_number]` (slots 20-37: super arts, then specials) or of
+  `asstbl_sa_air[player_number]` (slots 38-55)), the fighter is copied into `dbg_parts_plw[id]`
+  (debug-menu RAM at 020243D8, not used in play) and made into the donor: `player_number`,
+  `charset_id = plid_data[donor]` and `set_char_base_data` (the donor's animation, step and mvxy tables),
+  `as` = the donor's ground row for the same strength, `routine_no[2]` = the donor's routine. The ghost
+  always starts at height 0, so an air move's ghost does a ground move, and the fighter moves by its
+  distance from there.
 - Each frame the ghost runs the donor's routine. Before that, the opponent is copied into
   `dbg_parts_plw[2 + id]` and the ghost's `target_adrs`, `hit_adrs` and `dmg_adrs` point at the copy, so
   script commands that move or stop the target can't change the real one. While the ghost runs,
@@ -3183,19 +3189,72 @@ and Deadly Blow, Yun and Yang Zenpou Tenshin, Oro Niou Riki), as do specials not
 - Remy: Rising Rage Flash ← Sean Tornado; Light of Virtue (high) ← Ibuki Kazekiri; Light of Virtue (low) ←
   Gouki Tatsumaki Zankuukyaku; Cold Blue Kick ← Elena Scratch Wheel.
 
+Super arts and air moves (own move ← motion of): super arts and air super arts take the motion of a ground
+super art that moves the fighter (not Seraphic Wing, Shinkuu and Denjin Hadoken, Magnetic Storm, Electric
+Snake, Yoroi Doshi, Healing, Yagyou Dama, Hadou Burst, Temporal Thunder, Aegis Reflector, Messatsu Gou
+Hadou, Kikoushou, X.N.D.L. and Light of Justice), and air specials take a ground anti-air or rush's motion,
+with no donor fighter twice for one fighter. Throw super arts keep their own motion (Alex Hyper Bomb, Necro
+Slam Dance, Hugo Gigas Breaker, Oro Kishin Riki, Q Total Destruction, Ibuki Yoroi Doshi, Gouki Shun Goku
+Satsu), as do Twelve's X.C.O.P.Y. and air dashes.
+
+- Gill: Meteor Strike ← Alex SA II Boomerang Raid; Seraphic Wing ← Yun SA II Sourai Rengeki.
+- Alex: SA II Boomerang Raid ← Yun SA I You Hou; SA III Stun Gun Headbutt ← Hugo SA II Megaton Press.
+- Ryu: SA I Shinkuu Hadoken ← Yang SA I Raishin Mahhaken; SA III Denjin Hadoken ← Ken SA I Shoryu Reppa; SA II
+  Shin Shoryuken ← Urien SA I Tyrant Slaughter; air Tatsumaki Senpukyaku ← Yun Nishoukyaku.
+- Yun: SA III Genei Jin ← Gouki SA II Messatsu Gou Shoryu; SA II Sourai Rengeki ← Chun-Li SA II Houyoku Sen;
+  SA I You Hou ← Makoto SA II Abare Tosanami.
+- Dudley: SA I Rocket Uppercut ← Makoto SA I Seichuusen Godanzuki; SA II Rolling Thunder ← Q SA I Critical
+  Combo Attack; SA III Corkscrew Blow ← Remy SA III Blue Nocturne.
+- Necro: SA I Magnetic Storm ← Gill Meteor Strike; SA III Electric Snake ← Alex SA II Boomerang Raid.
+- Hugo: SA II Megaton Press ← Alex SA III Stun Gun Headbutt; SA III Hammer Frenzy ← Ryu SA II Shin Shoryuken.
+- Ibuki: SA III Yami Shigure ← Dudley SA I Rocket Uppercut; SA I Kasumi Suzaku (air) ← Hugo SA II Megaton
+  Press; Kunai (air) ← Yang Kaihou.
+- Elena: SA I Spinning Beat ← Ken SA I Shoryu Reppa; SA II Brave Dance ← Sean SA II Shoryu Cannon; SA III
+  Healing ← Urien SA I Tyrant Slaughter.
+- Oro: SA III Tengu Stone ← Gouki SA II Messatsu Gou Shoryu; SA II Yagyou Dama ← Makoto SA II Abare Tosanami;
+  SA II Yagyou Dama, two-punch version ← Q SA I Critical Combo Attack; air Nichirin Shou ← Alex Air Knee
+  Smash; air Jinchuu Watari ← Necro Denji Blast.
+- Yang: SA III Sei-ei Enbu ← Q SA II Deadly Double Combination; SA I Raishin Mahhaken ← Alex SA II Boomerang
+  Raid; SA II Tenshin Senkyuutai ← Yun SA II Sourai Rengeki.
+- Ken: SA I Shoryu Reppa ← Yun SA I You Hou; SA II Shinryuken ← Hugo SA II Megaton Press; SA III Shippu
+  Jinraikyaku ← Ibuki SA III Yami Shigure; air Tatsumaki Senpukyaku ← Oro Oni Yanma.
+- Sean: SA I Hadou Burst ← Yang SA I Raishin Mahhaken; SA II Shoryu Cannon ← Urien SA I Tyrant Slaughter; SA
+  III Hyper Tornado ← Gouki SA II Messatsu Gou Shoryu.
+- Urien: SA I Tyrant Slaughter ← Gouki SA III Messatsu Gou Rasen; SA II Temporal Thunder ← Chun-Li SA II
+  Houyoku Sen; SA III Aegis Reflector ← Q SA I Critical Combo Attack.
+- Gouki: SA I Messatsu Gou Hadou ← Q SA II Deadly Double Combination; SA II Messatsu Gou Shoryu ← Remy SA III
+  Blue Nocturne; SA III Messatsu Gou Rasen ← Gill Meteor Strike; Kongou Kokuretsu Zan ← Alex SA II Boomerang
+  Raid; SA I Messatsu Gou Hadou (air) ← Ryu SA II Shin Shoryuken; SA III Messatsu Gou Rasen (air) ← Yun SA II
+  Sourai Rengeki; air Zanku Hadoken ← Ken Shoryuken; air Tatsumaki Zankuukyaku ← Sean Dragon Smash.
+- Chun-Li: SA I Kikoushou ← Yun SA I You Hou; SA II Houyoku Sen ← Dudley SA I Rocket Uppercut; SA III Tensei
+  Ranka ← Ibuki SA III Yami Shigure.
+- Makoto: SA II Abare Tosanami ← Elena SA I Spinning Beat; SA III Tanden Renki ← Sean SA II Shoryu Cannon; SA
+  I Seichuusen Godanzuki ← Urien SA I Tyrant Slaughter; air Tsurugi ← Ibuki Kazekiri.
+- Q: SA I Critical Combo Attack ← Chun-Li SA II Houyoku Sen; SA II Deadly Double Combination ← Makoto SA II
+  Abare Tosanami.
+- Twelve: SA I X.N.D.L. ← Q SA I Critical Combo Attack; SA II X.F.L.A.T. (air) ← Remy SA III Blue Nocturne;
+  air D.R.A. ← Yun Nishoukyaku; air A.X.E. ← Yang Kaihou.
+- Remy: SA I Light of Justice ← Gill Meteor Strike; SA III Blue Nocturne ← Alex SA II Boomerang Raid; SA II
+  Supreme Rising Rage Flash ← Ryu SA II Shin Shoryuken.
+
 **Evidence:** `Player_attack` (`PLPAT.c`) calls `plxx_extra_attack_table[wk->player_number](wk)` for
 `routine_no[2] > 15`. `dbg_parts_plw[4]` (`CMD_MAIN.c`, 020243D8) and `dbg_parts_sel` (020243D4) are only
 used by the debug menu's parts tool. `pt_free` is used nowhere in the game. The ghost's routines write
-through the shared `cp`, `sa` and `py` pointers only in taunts and super arts, which are never donors. The
+through the shared `cp`, `sa` and `py` pointers only in taunts, which are never donors. The donor super
+arts write only their own work, the target (the copy) and effects (blocked); `round_slow_flag` is only
+written by Gill's Resurrection and Urien's routines, not donors. The
 build moved nothing outside the cheat area.
 
 **Revisions:** sfiii3nr1 (the project's ROM set); others not checked.
 
 **Caveats:**
 
-- Tested by the user in MAME (2026-12-06): works.
-- Ground specials only. Super arts, air specials and normals move as usual. The EX version takes the
-  donor's EX motion.
+- Ground specials tested by the user in MAME (2026-12-06): work. Super arts and air moves (added later
+  the same day): not tested.
+- Normals, throws and the moves listed above move as usual. The EX version takes the donor's EX motion.
+- A super art's freeze and super effects are the fighter's own; only the movement is the donor's.
+- An air move's motion starts from the fighter's height in the air, so a fighter can go higher than a
+  jump. They drop when the ghost ends.
 - The movement lasts as long as the shorter of the two moves. A fighter left in the air drops or falls.
 - Projectiles and effects of the fighter's own move start from the private position (where the fighter
   would be with the move's own movement), not where it is shown.
@@ -3203,3 +3262,51 @@ build moved nothing outside the cheat area.
   whiff, since the ghost never hits.
 - The ghost uses the random number generator for sounds, so the game's random sequence changes.
 - Don't use with the debug menu's parts tool. Can't be used with other cheats that hook `Player_attack`.
+
+## Every fighter's special moves and super arts move like other fighters' moves (new ones each game)
+
+**Source diff:** `patches/specials-move-like-other-specials-random.diff`
+**BPS:** `sf3_ggpatch/specials-move-like-other-specials-random/` (simm1.0-.3)
+**Changes:** 4170 bytes. 3381 in the cheat area (06700000-06700DE1: the hooks, the ghost code,
+`cheat_motion_pick`, the pools and `cheat_motion_roles`). 789 outside: literal-pool and table entries
+(2-3 bytes each) that held the addresses of `Player_attack`, `Sel_PL_3rd`, `pull_effect_work`,
+`effect_work_pull_link`, `sound_request`, `sound_request_pan`, `grade_add_att_renew`,
+`grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
+**Recorded:** 2026-12-06 19:40:49
+
+**Mechanism:** The random version of "Every fighter's special moves and super arts move like other
+fighters' moves (a fixed set)", in the way "Every fighter's special moves are random other fighters' special moves (a new set each
+game)" is the random version of its fixed set.
+The ghost, the private position and the drop are the same as there. Only the choice of donor is new:
+
+- `cheat_motion_roles[player_number][k]` gives each move (k 0-17: ground rows 0-17 of `asstbl_sa_ground`;
+  18-35: rows 0-17 of `asstbl_sa_air`) a role, or -1 for none: 0 anti-air, 1 projectile, 2 rush, 3 other,
+  4 super art, 5 air special, 6 air super art. The specials' roles are the ones from that cheat;
+  command throws, throw super arts, X.C.O.P.Y. and Twelve's air dashes have none.
+- Each role has a pool of ground donor moves: anti-airs take a rush (`cheat_motion_rush`, 24 moves);
+  projectiles, other moves and air specials take an anti-air or a rush (`cheat_motion_aa`, 15, then the
+  rushes); rushes take an anti-air; super arts and air super arts take a ground super art that moves the
+  fighter (`cheat_motion_supers`, 31).
+- `cheat_motion_pick` runs a seed through every move with a role, in order (`x = x * 1103515245 +
+  12345`), and each takes the move at `(x >> 16) % pool size`, stepping on past donor fighters the
+  fighter already has (and the fighter itself).
+- The seed is `unused_flag_a` (player 1 side) or `unused_flag_b` (player 2 side), two bytes the game
+  clears at power-on and never uses. A hook on `Sel_PL_3rd` (`sel_pl.c`) draws a new one
+  (`random_16_com() & 0xFF`, never 0) when a player picks a character at the start of a new game
+  (`Continue_Coin[ID] == 0`), not after a continue. With no seed yet, one is drawn on first use.
+
+**Evidence:** As in the fixed-set entry. `unused_flag_a` and `unused_flag_b` (`work.h`) are only cleared at
+power-on. The build moved nothing outside the cheat area.
+
+**Revisions:** sfiii3nr1 (the project's ROM set); others not checked.
+
+**Caveats:**
+
+- Not tested.
+- The same caveats as the fixed-set entry (projectiles start from the private position, rushes move as on
+  a whiff, an air move can go higher than a jump, the random sequence changes).
+- A continue keeps the side's donors. Picking the character again at a new game gives new ones.
+- With only 256 seeds, some sets repeat.
+- Can't be used with the fixed-set version or the other cheats that hook `Player_attack`, or with
+  "Every fighter's special moves are random other fighters' special moves (a new set each game)" (it uses
+  the same seed bytes).
