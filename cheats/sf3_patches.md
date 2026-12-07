@@ -2736,7 +2736,7 @@ moved code or data. `git apply --check` against main: applies.
 
 **Source diff:** `patches/mixed-specials-static.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-static/` (simm1.0-.3)
-**Changes:** 3397 bytes. 2167 in the cheat area (06700000-06700CC4: the hooks, `cheat_mix_tables`,
+**Changes:** 3406 bytes. 2176 in the cheat area (06700000-06700CCC: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
 that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
 **Recorded:** 2026-12-06 02:14:01
@@ -2769,6 +2769,10 @@ of `{donor, slot, rno[4]}` per character for slots 20-37 (`cheat_mix_set`, `chea
 - Counter moves (Dudley's Cross Counter, `CM_ATMF` sets `atemi_flag` 1): a caught hit first puts the
   fighter in `PLAYER_DAMAGE`, then `damage_atemi_setup` (`src/PLPDM.c`) jumps back to the attack routine.
   The tables stay borrowed in `PLAYER_DAMAGE` while `atemi_flag` is 1 or 2.
+- Hit-grabs (Ibuki's Raida, for example): when the hit connects, `HITCHECK.c` moves the fighter to
+  `PLAYER_CATCH` (`routine_no[1]` 2) with the borrowed `cmcr`/`cmcf` data, and the victim to
+  `PLAYER_CAUGHT`. The tables stay borrowed in `PLAYER_CATCH` too (fixed 2026-12-06: before that,
+  the tables went back to the fighter's own at the grab and the game could lock up).
 
 Projectiles work as they are: `effect_13_init` takes its data from the donor's script.
 
@@ -2880,7 +2884,7 @@ from `data/cmd_data.c`, so each donor routine number is the one in the donor's c
 
 **Source diff:** `patches/mixed-specials-random.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-random/` (simm1.0-.3)
-**Changes:** 3883 bytes. 2650 in the cheat area (06700000-06700AD8: the hooks, `cheat_mix_tables`,
+**Changes:** 3891 bytes. 2658 in the cheat area (06700000-06700AE0: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
 entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
 and `Sel_PL_3rd`, now the hooks.
@@ -2922,6 +2926,10 @@ So the moves change each new game (and after a reset), and a continue keeps them
 - The wider pools (2026-12-06, user's request: Spinning Bird Kick moved from anti-air to rush, rush and
   other merged, "other" added to the anti-air and projectile pools) are not tested. The ROM set was
   rebuilt with them.
+- 2026-12-06: the user saw a lock-up in attract mode when Makoto did Ibuki's Raida (a hit-grab).
+  The tables went back to Makoto's own when the grab started (`PLAYER_CATCH`), so the grab ran on
+  Makoto's animations. Fixed in all four mixed-specials cheats (the tables now stay borrowed in
+  `PLAYER_CATCH`), and the ROM sets were rebuilt. The fix is not tested.
 - An anti-air or projectile input can now get an "other" move (Dudley's Ducking on a Shoryuken input,
   for example).
 - The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
@@ -2937,7 +2945,7 @@ So the moves change each new game (and after a reset), and a continue keeps them
 
 **Source diff:** `patches/mixed-specials-chaos-random.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-chaos-random/` (simm1.0-.3)
-**Changes:** 3599 bytes. 2366 in the cheat area (06700000-067009E4: the hooks, `cheat_mix_tables`,
+**Changes:** 3607 bytes. 2374 in the cheat area (06700000-067009EC: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, `cheat_mix_pick`, the pools and `cheat_mix_roles`). 1233 outside: 411 literal-pool
 entries (3 bytes each) that held the addresses of `set_char_move_init`, `Player_move`, `Player_attack`
 and `Sel_PL_3rd`, now the hooks.
@@ -2965,6 +2973,8 @@ random cheat). `git apply --check` against main: applies.
 **Caveats:**
 
 - Tested by the user in MAME (2026-12-06): works well.
+- Hit-grabs (Ibuki's Raida, for example) could lock up the game before the fix of 2026-12-06 (see the
+  random entry). The ROM set was rebuilt with the fix. The fix is not tested.
 - The pools leave out command throws, air-only moves, and super arts that throw or start a lasting
   mode (listed in the fixed-set entry). The inputs of those moves are still replaced. Gouki's Ashura
   Senkuu (and slot 34) and Q's move for while his super art is active stay their own.
@@ -2980,7 +2990,7 @@ random cheat). `git apply --check` against main: applies.
 
 **Source diff:** `patches/mixed-specials-chaos-static.diff`
 **BPS:** `sf3_ggpatch/mixed-specials-chaos-static/` (simm1.0-.3)
-**Changes:** 3397 bytes. 2167 in the cheat area (06700000-06700CC4: the hooks, `cheat_mix_tables`,
+**Changes:** 3406 bytes. 2176 in the cheat area (06700000-06700CCC: the hooks, `cheat_mix_tables`,
 `cheat_mix_start`, the loadouts `cheat_mix_set_*`). 1230 outside: 410 literal-pool entries (3 bytes each)
 that held the addresses of `set_char_move_init`, `Player_move` and `Player_attack`, now the hooks.
 **Recorded:** 2026-12-06 03:23:06

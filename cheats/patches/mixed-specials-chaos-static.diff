@@ -11,7 +11,7 @@ index 34c1ac6..919074c 100644
  WORK* wk;
  s16 koc;
  s16 index;
-@@ -2618,3 +2618,80 @@ void get_char_data_zanzou(WORK* wk) {
+@@ -2618,3 +2618,81 @@ void get_char_data_zanzou(WORK* wk) {
      wk->cg_ja = wk->hit_ix_table[wk->cg_hit_ix];
      set_jugde_area(wk);
  }
@@ -22,7 +22,8 @@ index 34c1ac6..919074c 100644
 +   pt_free[1] is 1 while the tables are borrowed and pt_free[2] is the donor character. The donor's
 +   move may go on in another of the donor's attack routines (Dudley's Cross Counter jumps to its
 +   counter punch, routine 24, when it catches a hit), so the tables stay borrowed for as long as the
-+   fighter is in the attack state (routine_no[1] 4). A counter move that catches a hit (Cross
++   fighter is in the attack state (routine_no[1] 4), or throwing after a hit-grab (2, set by
++   HITCHECK.c from the borrowed cmcr/cmcf). A counter move that catches a hit (Cross
 +   Counter sets atemi_flag 1 or 2) first puts the fighter in the damage state (1); on its next update
 +   get_damage_reaction_data (PLPDM.c) sees the flag and jumps to the counter attack, back in state 4.
 +   So the tables also stay borrowed in the damage state while that flag is set. They come back when
@@ -67,7 +68,7 @@ index 34c1ac6..919074c 100644
 +    if (wk->pt_free[1] == 0) {
 +        return;
 +    }
-+    if (wk->wu.routine_no[1] == 4) {
++    if (wk->wu.routine_no[1] == 4 || wk->wu.routine_no[1] == 2) {
 +        return;
 +    }
 +    if (wk->wu.routine_no[1] == 1 && (wk->atemi_flag == 1 || wk->atemi_flag == 2)) {
