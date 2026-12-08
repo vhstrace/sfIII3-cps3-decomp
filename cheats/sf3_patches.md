@@ -3279,6 +3279,8 @@ build moved nothing outside the cheat area.
 `grade_add_onaji_waza`, `comm_quax`, `comm_quay` and `Player_catch`, now the hooks.
 **Recorded:** 2026-12-06 19:40:49
 
+Tags: `demo-ready` `play-start` `video-ready`
+
 **Mechanism:** The random version of "Every fighter's special moves and super arts move like other
 fighters' moves (a fixed set)", in the way "Every fighter's special moves are random other fighters' special moves (a new set each
 game)" is the random version of its fixed set.
@@ -3307,9 +3309,9 @@ power-on. The build moved nothing outside the cheat area.
 
 **Caveats:**
 
-- Tested by the user in MAME (2026-12-07): Ibuki's Raida (half-circle back + punch) left her stuck in
-  the air after it hit, until the opponent hit her. Fixed the same day (the `Player_catch` hook, see the
-  fixed-set entry); the fix is not tested yet.
+- Tested by the user in MAME (2026-12-07): works. The first build left Ibuki stuck in the air after her
+  Raida (half-circle back + punch) hit; the `Player_catch` hook (see the fixed-set entry) fixed it, and the
+  user tested the fix.
 - The same caveats as the fixed-set entry (projectiles start from the private position, rushes move as on
   a whiff, an air move can go higher than a jump, the random sequence changes).
 - A continue keeps the side's donors. Picking the character again at a new game gives new ones.
