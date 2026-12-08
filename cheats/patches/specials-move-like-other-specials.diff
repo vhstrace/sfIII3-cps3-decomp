@@ -139,7 +139,7 @@ index 9a99a7d..1d28314 100644
 +}
 +#pragma section
 diff --git a/src/PLPAT.c b/src/PLPAT.c
-index ab0ffa1..26c8555 100644
+index ab0ffa1..1546ccf 100644
 --- a/src/PLPAT.c
 +++ b/src/PLPAT.c
 @@ -194,7 +194,7 @@ const u8* cjdr_defense_table[24] = {
@@ -151,7 +151,7 @@ index ab0ffa1..26c8555 100644
      wk->wu.next_z = wk->wu.my_priority;
      wk->running_f = 0;
      wk->py->flag = 0;
-@@ -809,3 +809,1020 @@ void hoken_muriyari_chakuchi(PLW* wk) {
+@@ -809,3 +809,1022 @@ void hoken_muriyari_chakuchi(PLW* wk) {
          wk->wu.xyz[1].disp.pos = 0;
      }
  }
@@ -174,7 +174,8 @@ index ab0ffa1..26c8555 100644
 +   animation ends; its start x and y are in its own pt_free[0-3] and [4-7].
 +   The fighter's own move runs on its own private position, as in the swap cheat: its distance
 +   from its start, forward and up, is kept in pt_free[12-15] and [16-19] (16.16), the start height
-+   in pt_free[0-3]; pt_free[4] is 1 while a borrowed move runs and pt_free[8] is 1 while its ghost
++   in pt_free[0-3], the Game_timer of its last frame in pt_free[10-11] (for the Player_catch hook,
++   PLPCA.c); pt_free[4] is 1 while a borrowed move runs and pt_free[8] is 1 while its ghost
 +   runs. The fighter is shown at its start plus the ghost's distance from the ghost's start. The
 +   start's sideways position is worked out again each frame from where the fighter is shown, so
 +   walls and pushing still count.
@@ -1157,6 +1158,7 @@ index ab0ffa1..26c8555 100644
 +    }
 +    wk->wu.xyz[0].cal = sx + dx;
 +    wk->wu.xyz[1].cal = y1;
++    *(u16*)&wk->pt_free[10] = Game_timer;
 +    cheat_put32(&wk->pt_free[12], gf);
 +    cheat_put32(&wk->pt_free[16], gu);
 +    if (cheat_in_special(wk)) {
@@ -1170,6 +1172,51 @@ index ab0ffa1..26c8555 100644
 +            cheat_fall(wk);
 +        }
 +    }
++}
++#pragma section
+diff --git a/src/PLPCA.c b/src/PLPCA.c
+index 88205d4..6b90d6c 100644
+--- a/src/PLPCA.c
++++ b/src/PLPCA.c
+@@ -68,7 +68,7 @@
+ 
+ 
+ 
+-void Player_catch(PLW* wk) {
++void Player_catch_orig(PLW* wk) {   /* was Player_catch: the hook below runs first */
+     wk->wu.next_z = wk->wu.my_priority;
+     wk->running_f = 0;
+     wk->py->flag = 0;
+@@ -512,3 +512,31 @@ s16 index;
+     wk->cat_break_ok_timer = wk->wu.cmyd.koc >> 8;
+     wk->wu.cmyd.koc &= 0xFF;
+ }
++
++
++#pragma section CHEAT
++/* Cheat (moves move like other moves, PLPAT.c): a hit-grab that connects during a borrowed move
++   (pt_free[4] 1) can start while the fighter is shown in the air, and a ground grab never lands. So on
++   the grab's first frame the fighter goes back to the height their own move had (start height in
++   pt_free[0-3] plus their own rise in pt_free[16-19], 16.16), and the borrowed move ends. Only within
++   30 frames (Game_timer) of the borrowed move's last frame (pt_free[10-11]), so a flag left by a move
++   cut short by a hit can't move a later throw. */
++void Player_catch(PLW* wk) {
++    u16* h;
++    s32 y;
++    if (wk->pt_free[4] && wk->wu.routine_no[3] == RN3_START &&
++        (u16)(Game_timer - *(u16*)&wk->pt_free[10]) < 30) {
++        h = (u16*)&wk->pt_free[0];
++        y = (s32)(((u32)h[0] << 16) | h[1]);
++        h = (u16*)&wk->pt_free[16];
++        y += (s32)(((u32)h[0] << 16) | h[1]);
++        if (y < 0) {
++            y = 0;
++        }
++        wk->wu.xyz[1].cal = y;
++        wk->pt_free[4] = 0;
++        wk->pt_free[8] = 0;
++    }
++    Player_catch_orig(wk);
 +}
 +#pragma section
 diff --git a/src/textsound_2.c b/src/textsound_2.c

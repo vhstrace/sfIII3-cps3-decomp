@@ -3097,11 +3097,11 @@ imbalanced cheat. `git apply --check` against main: applies.
 
 **Source diff:** `patches/specials-move-like-other-specials.diff`
 **BPS:** `sf3_ggpatch/specials-move-like-other-specials/` (simm1.0-.3)
-**Changes:** 3670 bytes. 3116 in the cheat area (06700000-067017B7: the `Player_attack` hook, the ghost code,
-the donor tables `cheat_motion_set_*`, and the small hooks below). 554 outside: literal-pool entries and
+**Changes:** 3790 bytes. 3233 in the cheat area (06700000-0670182F: the `Player_attack` hook, the ghost code,
+the donor tables `cheat_motion_set_*`, and the small hooks below). 557 outside: literal-pool entries and
 table entries (2-3 bytes each) that held the addresses of `Player_attack`, `pull_effect_work`,
 `effect_work_pull_link`, `sound_request`, `sound_request_pan`, `grade_add_att_renew`,
-`grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
+`grade_add_onaji_waza`, `comm_quax`, `comm_quay` and `Player_catch`, now the hooks.
 **Recorded:** 2026-12-06 18:24:05
 
 Tags: `demo-ready` `play-start` `video-ready`
@@ -3143,6 +3143,11 @@ donor move on a ghost and copies its movement:
 - `process_attack` (`PLS00.C`) only ends a move whose animation is over at height 0. So once the ghost
   has stopped, a fighter still above the ground drops with gravity, and if the move's animation is over in
   the air, they fall as from a neutral jump (`cheat_fall`, as in the swap cheat).
+- Hit-grabs (2026-12-07 fix): a hit-grab such as Ibuki's Raida could connect while the borrowed motion
+  had the fighter in the air. The grab state only lands air throws, so the fighter stayed in the air and
+  could not move until hit. A hook on `Player_catch` (`PLPCA.c`) now puts the fighter back at the height
+  their own move had on the grab's first frame, if the grab starts within 30 frames (`Game_timer`) of the
+  borrowed move's last frame (stored in `pt_free[10-11]`).
 
 The donors (own move ← motion of): anti-air moves take rush or other moves' motion, projectiles take
 anti-air or rush motion, rushes take anti-air motion, other moves take rush or anti-air motion, with no
@@ -3267,17 +3272,17 @@ build moved nothing outside the cheat area.
 
 **Source diff:** `patches/specials-move-like-other-specials-random.diff`
 **BPS:** `sf3_ggpatch/specials-move-like-other-specials-random/` (simm1.0-.3)
-**Changes:** 4170 bytes. 3381 in the cheat area (06700000-06700DE1: the hooks, the ghost code,
-`cheat_motion_pick`, the pools and `cheat_motion_roles`). 789 outside: literal-pool and table entries
+**Changes:** 4290 bytes. 3498 in the cheat area (06700000-06700E59: the hooks, the ghost code,
+`cheat_motion_pick`, the pools and `cheat_motion_roles`). 792 outside: literal-pool and table entries
 (2-3 bytes each) that held the addresses of `Player_attack`, `Sel_PL_3rd`, `pull_effect_work`,
 `effect_work_pull_link`, `sound_request`, `sound_request_pan`, `grade_add_att_renew`,
-`grade_add_onaji_waza`, `comm_quax` and `comm_quay`, now the hooks.
+`grade_add_onaji_waza`, `comm_quax`, `comm_quay` and `Player_catch`, now the hooks.
 **Recorded:** 2026-12-06 19:40:49
 
 **Mechanism:** The random version of "Every fighter's special moves and super arts move like other
 fighters' moves (a fixed set)", in the way "Every fighter's special moves are random other fighters' special moves (a new set each
 game)" is the random version of its fixed set.
-The ghost, the private position and the drop are the same as there. Only the choice of donor is new:
+The ghost, the private position, the drop and the hit-grab fix are the same as there. Only the choice of donor is new:
 
 - `cheat_motion_roles[player_number][k]` gives each move (k 0-17: ground rows 0-17 of `asstbl_sa_ground`;
   18-35: rows 0-17 of `asstbl_sa_air`) a role, or -1 for none: 0 anti-air, 1 projectile, 2 rush, 3 other,
@@ -3302,7 +3307,9 @@ power-on. The build moved nothing outside the cheat area.
 
 **Caveats:**
 
-- Not tested.
+- Tested by the user in MAME (2026-12-07): Ibuki's Raida (half-circle back + punch) left her stuck in
+  the air after it hit, until the opponent hit her. Fixed the same day (the `Player_catch` hook, see the
+  fixed-set entry); the fix is not tested yet.
 - The same caveats as the fixed-set entry (projectiles start from the private position, rushes move as on
   a whiff, an air move can go higher than a jump, the random sequence changes).
 - A continue keeps the side's donors. Picking the character again at a new game gives new ones.
