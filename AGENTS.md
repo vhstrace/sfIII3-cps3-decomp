@@ -24,7 +24,7 @@ There is no `CLAUDE.md` in this project (user's choice, 2026-11-15). Keep all in
   `time-moves-only-with-input`, `jump-again-in-mid-air`, `fighters-face-away`, `slippery-floors`, `conveyor-belt-floor`, `every-attack-hits-anywhere`, `music-and-sound-effects-high-pitched`, `fighters-move-each-other`, and (2026-12-05) `specials-swap-x-and-y`,
   `specials-swap-x-and-y-double-sideways`, `specials-travel-twice-as-far`, `specials-move-25-less-vertically`,
   `specials-move-50-less-vertically`, and (2026-12-06, not on Batocera yet) `mixed-specials-random`, `mixed-specials-chaos-random`,
-  `specials-move-like-other-specials`. The first ten launch on Batocera (checked by the user, 2026-11-19).
+  `specials-move-like-other-specials`, `specials-move-like-other-specials-random`. The first ten launch on Batocera (checked by the user, 2026-11-19).
   They go in `mame`, not `fbneo` (2026-11-19): FBNeo finds each chip by its CRC, so it reports the four
   patched program chips as missing. MAME only warns about the wrong checksums.
   Batocera's `mame` folder runs MAME 2003-Plus by default, which has no CPS3, so `batocera.conf` has
