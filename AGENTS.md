@@ -63,7 +63,14 @@ There is no `CLAUDE.md` in this project (user's choice, 2026-11-15). Keep all in
 
 ## Building (Wine)
 
-The tools in `bin/` are 32-bit Windows programs. They run in Wine:
+The tools in `bin/` are 32-bit Windows programs. They run in Wine.
+
+**Wine is not installed now.** The user removed `~/vhstrace/wine` (the app and the prefix) on 2026-12-13
+to save space. Before the next SF3 build, set it up again as "Reinstalling Wine" below says.
+`sf3_cheat.py` refuses to build while the app or the prefix is missing. Don't run `wine` before the
+prefix is set up: Wine makes a new prefix by itself, with `Z:` and the links to your folders.
+
+The setup was:
 
 - Wine is Gcenx's `wine-devel` 11.21 (`Gcenx/macOS_Wine_builds`, release 11.21, sha256
   `9909b486657e10ab66c7279371ae1f990345b596b3b1b3a0cf21f28af24fa0ce`), unpacked as
@@ -86,6 +93,34 @@ The tools in `bin/` are 32-bit Windows programs. They run in Wine:
 
   A full build takes about 2.5 minutes, a relink about 10 seconds. `prog.bin sha1 ...: matches` means the
   program is the arcade's. `sed` on this Mac is GNU sed (`sed -i`, not `sed -i ''`).
+
+### Reinstalling Wine
+
+Ask the user first: it downloads about 216 MB of unsigned code and uses about 1.3 GB.
+
+1. Download `wine-devel-11.21-osx64.tar.xz` from the `11.21` release of `Gcenx/macOS_Wine_builds` on
+   GitHub into a new empty folder. Check its sha256 against the one above; stop if it differs.
+2. Unpack it into `~/vhstrace/wine/`, so the app is `~/vhstrace/wine/Wine Devel.app`. Delete the archive
+   afterward. If macOS blocks the unsigned app, tell the user; don't change Gatekeeper settings on your own.
+   It needs Rosetta.
+3. Make the prefix, with the same environment as the build (the overrides stop the Mono and Gecko
+   installs):
+
+   ```
+   export WINEPREFIX=~/vhstrace/wine/sfiii3 WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=d"
+   export PATH="$HOME/vhstrace/wine/Wine Devel.app/Contents/Resources/wine/bin:$PATH"
+   wineboot -i && wineserver -w
+   ```
+
+4. Lock it down as before, with literal paths:
+   - Remove the `~/vhstrace/wine/sfiii3/dosdevices/z:` link.
+   - In `~/vhstrace/wine/sfiii3/drive_c/users/jay/`, `Desktop`, `Documents`, `Downloads`, `Music`,
+     `Pictures` and `Videos` are links to your Mac folders. Remove each link (the link only, not what it
+     points to) and make an empty folder of the same name.
+   - Make `dosdevices/d:` a link to `/Users/jay/vhstrace/worktrees/sfiii3-build`.
+   - Check that `dosdevices/` holds only `c:` and `d:`.
+5. Run `sf3_cheat.py reference` and check that the build still matches (`prog.bin sha1 ...: matches`).
+6. Update the "not installed now" note above.
 
 ### Build worktree
 
